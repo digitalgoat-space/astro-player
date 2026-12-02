@@ -56,42 +56,39 @@ emerald, solar, crimson, aurora). A theme swaps only the accent tokens.
 
 ## Custom work
 
-ASTRO is open source (MIT). On top of it, the owner takes paid custom orders for visuals and
-features. The terms below are a draft until the owner sets them.
+ASTRO is open source under the MIT license and free to use in any project. For teams that need
+more, **DIGITALGOAT** designs and builds custom themes, skins and features on top of it.
 
-**What can be ordered**
+### What we build
 
-- **Custom theme:** the client's brand colours as an accent theme, fonts set through `--font-display`, `--font-title`, `--font-label`.
-- **Custom skin / visual change:** layout or styling beyond the token set, built from a design
-  (Figma or a reference).
-- **Custom feature:** a new panel, control, integration (analytics, an API for chapters or
-  subtitles, DRM sources) or behaviour.
-- **Integration help:** wiring the player into the client's site, preparing media with
-  `astro-media`.
+- **Brand themes.** Your colours as an accent theme, your typefaces through `--font-display`,
+  `--font-title` and `--font-label`.
+- **Custom skins.** Layout and styling beyond the token set, built from your Figma file or a reference.
+- **Custom features.** New panels and controls, analytics, chapters or subtitles from your API,
+  DRM sources, or any behaviour your product needs.
+- **Integration.** Setting the player up in your site or app and preparing your media with `astro-media`.
 
-**Where custom work lives** (to decide per order)
+### Where the work lives
 
-- **Upstream:** a change that is useful to everyone goes into this package, and the client gets it
-  in a normal release. Usually the cheaper option for the client.
-- **Client-only:** brand themes and client-specific features live in the client's code (token
-  overrides, a wrapper component) or in a private fork. They don't enter this repo.
+- **In ASTRO.** Improvements that help everyone are released in the package, and you receive them
+  in a regular version. This is usually the faster and more affordable route.
+- **In your codebase.** Brand themes and features specific to your product stay in your code or a
+  private fork, and never enter this repository.
 
-**How an order runs** (draft)
+We agree on the right option for each project before work starts.
 
-1. Brief: what, for which site, design files, deadline.
-2. Estimate and quote; agree upstream or client-only.
-3. Build, with a preview the client reviews.
-4. Delivery: a release of `astro-player`, or the client's code / fork.
+### How a project runs
 
-## Contact
+1. **Brief:** what you need, where the player will live, design files and timeline.
+2. **Proposal:** scope, estimate and where the work will live.
+3. **Build:** with a live preview you review along the way.
+4. **Delivery:** a new ASTRO release, or code handed over to your team.
 
-Custom orders and questions go to **DigitalGoat**:
+### Get in touch
 
-- Website: [digitalgoat.space](https://digitalgoat.space) · orders: [digitalgoat.space/connect](https://digitalgoat.space/connect)
-- E-mail: [connect@digitalgoat.space](mailto:connect@digitalgoat.space)
-- Telegram: [t.me/digital_goat](https://t.me/digital_goat) · WhatsApp: [+995 591 99 44 94](https://wa.me/995591994494)
-- Discord: [discord.gg/raqmTTFnsu](https://discord.gg/raqmTTFnsu)
+- Website: [digitalgoat.space](https://digitalgoat.space) · Project enquiries: [digitalgoat.space/connect](https://digitalgoat.space/connect)
+- Email: [connect@digitalgoat.space](mailto:connect@digitalgoat.space)
+- Telegram: [t.me/digital_goat](https://t.me/digital_goat) · Discord: [discord.gg/raqmTTFnsu](https://discord.gg/raqmTTFnsu)
 - X: [@digitalgoat_io](https://x.com/digitalgoat_io) · LinkedIn: [digitalgoatspace](https://www.linkedin.com/company/digitalgoatspace/)
-- Dribbble: [digitalgoat_space](https://dribbble.com/digitalgoat_space) · Behance: [digitalgoat_space](https://www.behance.net/digitalgoat_space) · Instagram: [digitalgoat.space](https://www.instagram.com/digitalgoat.space)
 
-Bugs and feature requests for the open-source package: [GitHub issues](https://github.com/digitalgoat-space/astro-player/issues).
+Bugs and feature requests for the open-source package go to [GitHub issues](https://github.com/digitalgoat-space/astro-player/issues).
