@@ -13,13 +13,7 @@ floating mini player and six colour themes.
 - **Freeze Field.** Pausing freezes the frame under a frost field with a frame-accurate T-LOCK counter.
 - **Mini player.** Press `I` (or the rail button) and the player flies into a draggable corner
   window that keeps playing. It goes fullscreen from there.
-- **Pane
-
-
-
-
-
-ls.** Quality (real HLS renditions), speed, subtitles with a draggable plate, a full transcript,
+- **Panels.** Quality (real HLS renditions), speed, subtitles with a draggable plate, a full transcript,
   display (brightness / contrast / fit or fill), loop, sleep timer, audio processing and colour themes.
 - **Fluid layout.** The player follows its *own* size (container queries): desktop visor, tablet
   dock, portrait and landscape phone layouts.
