@@ -1,0 +1,88 @@
+{
+  "name": "astro-player",
+  "version": "0.1.0",
+  "description": "ASTRO — a cinematic React video player: a Video.js v10 skin with a Visor HUD, Time Warp (forward and reverse), a mini player and six colour themes",
+  "license": "MIT",
+  "author": "DigitalGoat (https://digitalgoat.space)",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/digitalgoat-space/astro-player.git"
+  },
+  "homepage": "https://github.com/digitalgoat-space/astro-player#readme",
+  "bugs": {
+    "url": "https://github.com/digitalgoat-space/astro-player/issues",
+    "email": "connect@digitalgoat.space"
+  },
+  "type": "module",
+  "keywords": [
+    "video",
+    "video-player",
+    "videojs",
+    "react",
+    "hls",
+    "player",
+    "skin",
+    "hud"
+  ],
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./style.css": "./dist/style.css",
+    "./fonts.css": "./dist/fonts.css",
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "astro-media": "./bin/astro-media.mjs"
+  },
+  "files": [
+    "dist",
+    "bin",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "dev": "npm run media:demo && vite --config example/vite.config.ts",
+    "build": "tsc -p tsconfig.json --noEmit && vite build",
+    "build:example": "npm run media:demo && vite build --config example/vite.config.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p example/tsconfig.json --noEmit",
+    "media:test": "node scripts/test-media.mjs",
+    "media:demo": "node scripts/demo-media.mjs",
+    "pretest": "npm run media:test",
+    "test": "vitest run",
+    "prepublishOnly": "npm run typecheck && npm test && npm run build"
+  },
+  "peerDependencies": {
+    "@videojs/react": "~10.3.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "dependencies": {
+    "@fontsource/chakra-petch": "^5.3.0",
+    "@fontsource/michroma": "^5.3.0",
+    "@fontsource/space-grotesk": "^5.3.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@videojs/react": "10.3.0",
+    "@vitejs/plugin-react": "^5.2.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "5.9",
+    "vite": "^7.3.8",
+    "vite-plugin-dts": "^5.1.2",
+    "vitest": "4.1.12"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

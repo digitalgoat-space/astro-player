@@ -1,0 +1,10 @@
+/* ASTRO's faces, self-hosted (latin subsets). Imported by the package entry; skip
+   `astro-player/fonts.css` and override --font-display / --font-title / --font-label to use your own. */
+@import '@fontsource/chakra-petch/latin-400.css';
+@import '@fontsource/chakra-petch/latin-500.css';
+@import '@fontsource/chakra-petch/latin-600.css';
+@import '@fontsource/chakra-petch/latin-700.css';
+@import '@fontsource/michroma/latin-400.css';
+@import '@fontsource/space-grotesk/latin-400.css';
+@import '@fontsource/space-grotesk/latin-500.css';
+@import '@fontsource/space-grotesk/latin-700.css';

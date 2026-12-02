@@ -1,0 +1,49 @@
+/* The example page only (not part of the package): one player, centred in the window. */
+:root {
+  --example-bg: #03060b;
+  --example-muted: #4d6680;
+  --example-link: #7fa8c8;
+  --example-gap: clamp(1rem, 4vmin, 3rem);
+  --example-credit-gap: 0.75rem;
+  --example-credit-size: 0.75rem;
+  --example-credit-line: 1.25rem; /* the credit's line box: kept out of the player's height below */
+  --example-max-width: 62.5rem; /* the original page's player width */
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  background: var(--example-bg);
+}
+
+.example {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--example-credit-gap);
+  min-height: 100dvh;
+  padding: var(--example-gap);
+  box-sizing: border-box;
+}
+
+/* The player's own default is 16:9 at its parent's width (a host class overrides it, as here): the
+   largest 16:9 box that fits the window both ways, leaving room for the credit */
+.example-player {
+  width: min(
+    100vw - 2 * var(--example-gap),
+    var(--example-max-width),
+    (100dvh - 2 * var(--example-gap) - var(--example-credit-gap) - var(--example-credit-line)) * 16 / 9
+  );
+}
+
+/* The film's license (CC BY 3.0) asks for this credit */
+.example-credit {
+  margin: 0;
+  color: var(--example-muted);
+  font: var(--example-credit-size) / var(--example-credit-line) system-ui, sans-serif;
+  text-align: center;
+}
+
+.example-credit a {
+  color: var(--example-link);
+}

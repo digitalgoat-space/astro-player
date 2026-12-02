@@ -1,0 +1,387 @@
+/*
+ * Mini dock (Figma "HUD / Hover", 1000 × 562.5): fills the player's place in the page while the stage
+ * floats (AstroPlayer.tsx). A size container: `--du` is one Figma px at the dock's current width
+ * (resolved in its children and ::before, whose container it is), never under --dock-u-min.
+ */
+.astro-mini-dock {
+  --du: max(100cqi / var(--dock-artboard), var(--dock-u-min));
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  isolation: isolate;
+  container: mini-dock / size;
+  font-family: var(--font-display);
+  color: var(--clr-ice);
+  text-align: center;
+  border-radius: inherit;
+  animation: mini-dock-in var(--dur-overlay) ease both;
+}
+
+/* Figma layers, bottom up: the radial "HUD / Hover" fill, the 0.45 dim, then the vignette (scanlines
+   + a soft darker rim). The scanlines are drawn on .mini-dock-lines (below) */
+.astro-mini-dock::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    var(--vignette-dock),
+    linear-gradient(var(--dim-dock), var(--dim-dock)),
+    var(--gradient-dock);
+}
+
+/*
+ * The scanlines, shimmering like a set with no signal (dockLines.ts): a canvas one device pixel wide and
+ * as tall as the dock, stretched across. The lines never move — each row keeps its line and only its
+ * brightness changes — so `pixelated` keeps every row crisp. `scroll-margin-top` has no effect here: it
+ * hands the scan period, resolved by CSS (container units included), to the script.
+ */
+.astro-mini-dock-lines {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  pointer-events: none;
+  scroll-margin-top: calc(var(--dock-scan) * var(--du));
+}
+
+/* ---------- Corner brackets ---------- */
+.astro-mini-dock-corner {
+  position: absolute;
+  width: calc(var(--dock-corner) * var(--du));
+  height: calc(var(--dock-corner) * var(--du));
+  border: 0 solid rgb(var(--rgb-cyan) / 0.5);
+}
+
+.astro-mini-dock-corner[data-corner='tl'] {
+  top: calc(var(--dock-corner-inset) * var(--du));
+  left: calc(var(--dock-corner-inset) * var(--du));
+  border-top-width: 1.5px;
+  border-left-width: 1.5px;
+}
+
+.astro-mini-dock-corner[data-corner='tr'] {
+  top: calc(var(--dock-corner-inset) * var(--du));
+  right: calc(var(--dock-corner-inset) * var(--du));
+  border-top-width: 1.5px;
+  border-right-width: 1.5px;
+}
+
+.astro-mini-dock-corner[data-corner='br'] {
+  right: calc(var(--dock-corner-inset) * var(--du));
+  bottom: calc(var(--dock-corner-inset) * var(--du));
+  border-right-width: 1.5px;
+  border-bottom-width: 1.5px;
+}
+
+.astro-mini-dock-corner[data-corner='bl'] {
+  bottom: calc(var(--dock-corner-inset) * var(--du));
+  left: calc(var(--dock-corner-inset) * var(--du));
+  border-bottom-width: 1.5px;
+  border-left-width: 1.5px;
+}
+
+/* ---------- Notice: orb, kicker, title, body, button — one column centred in the frame ---------- */
+.astro-mini-dock-notice {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0 5%;
+  animation: mini-dock-rise var(--dur-dock-rise) var(--ease-out) both;
+}
+
+.astro-mini-dock-orb {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: calc(var(--dock-orb) * var(--du));
+  height: calc(var(--dock-orb) * var(--du));
+  margin-bottom: calc(var(--dock-orb-gap) * var(--du));
+  font-size: calc(var(--dock-orb-icon) * var(--du));
+  background: var(--glass-dock-orb);
+  border-radius: 50%;
+  box-shadow: var(--shadow-dock-orb);
+}
+
+.astro-mini-dock-orb > svg {
+  filter: var(--glow-dock-orb-icon);
+}
+
+/*
+ * The dock's loop: one beat per --dur-dock-cycle, every part on the same clock and delay (after the
+ * notice's rise; `backwards` holds the first frame meanwhile).
+ *   0–100 %  the ring spreads out of the orb and fades
+ *   12–38 %  the orb's mini window flies from the screen's middle into its corner, overshooting a touch
+ *   48 %     it has settled; the kicker dot and the ghost are lit from ~50 to 80 %
+ */
+.astro-mini-dock-orb::after {
+  content: '';
+  position: absolute;
+  inset: calc(var(--dock-ripple-inset) * var(--du) * -1);
+  border: 1px solid var(--ring-dock-ripple);
+  border-radius: 50%;
+  pointer-events: none;
+  animation: mini-dock-ripple var(--dur-dock-cycle) var(--ease-dock-ripple) var(--dur-dock-rise) infinite backwards;
+}
+
+/* The orb icon's mini window (icons.tsx, the PiP icon's window). Translates are % of the 24-unit view box */
+.astro-mini-dock-window {
+  transform-box: view-box;
+  transform-origin: 77.0833% 68.75%; /* the window's bottom-right corner (18.5, 16.5) */
+  animation: mini-dock-fly var(--dur-dock-cycle) var(--ease-pip) var(--dur-dock-rise) infinite backwards;
+}
+
+/* Single-line texts sit on line-height 1, so the gaps are the Figma gaps between the text boxes */
+.astro-mini-dock-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--dock-kicker-dot-gap) * var(--du));
+  margin: 0 calc(var(--tracking-head) * -1) calc(var(--dock-kicker-gap) * var(--du)) 0; /* ink centred: no trailing tracking */
+  font-size: max(calc(var(--dock-kicker) * var(--du)), var(--text-3xs));
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: var(--tracking-head);
+  text-transform: uppercase;
+  color: var(--clr-glow);
+}
+
+.astro-mini-dock-dot {
+  flex: none;
+  width: calc(var(--dock-kicker-dot) * var(--du));
+  height: calc(var(--dock-kicker-dot) * var(--du));
+  background: var(--clr-glow);
+  border-radius: 50%;
+  box-shadow: var(--glow-dock-dot);
+  animation: mini-dock-signal var(--dur-dock-cycle) var(--ease-in-out) var(--dur-dock-rise) infinite backwards;
+}
+
+.astro-mini-dock-title {
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: calc(var(--dock-title) * var(--du));
+  font-weight: 400;
+  line-height: 1;
+  white-space: nowrap;
+  text-transform: uppercase;
+  color: var(--clr-ice);
+  text-shadow: var(--text-glow-title);
+}
+
+/* Two lines when it has to wrap: the gaps lose the half-leading above and below (0.5em each) */
+.astro-mini-dock-body {
+  max-width: 100%;
+  margin: calc(var(--dock-title-gap) * var(--du) - (var(--dock-body-leading) - 1) * 0.5em) 0
+    calc(var(--dock-body-gap) * var(--du) - (var(--dock-body-leading) - 1) * 0.5em);
+  font-size: max(calc(var(--dock-body) * var(--du)), var(--text-2xs));
+  line-height: var(--dock-body-leading);
+  color: rgb(var(--rgb-ice) / 0.5);
+  text-wrap: balance;
+}
+
+.astro-mini-dock-button {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--dock-button-gap) * var(--du));
+  height: calc(var(--dock-button-h) * var(--du));
+  padding: 0 calc(var(--dock-button-pad-r) * var(--du)) 0 calc(var(--dock-button-pad-l) * var(--du));
+  font-family: var(--font-display);
+  font-size: max(calc(var(--dock-button-text) * var(--du)), var(--text-3xs));
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: var(--tracking-dock-button);
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--clr-ice);
+  background: var(--glass-pill);
+  border: 0;
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-dock-button);
+  cursor: pointer;
+  transition:
+    translate var(--dur-dock-hover) var(--ease-tip),
+    box-shadow var(--dur-dock-hover) ease;
+}
+
+.astro-mini-dock-button > svg {
+  flex: none;
+  font-size: calc(var(--dock-button-icon) * var(--du));
+  filter: var(--play-glow);
+}
+
+/* The two arrows (DockReturnIcon); they part toward their corners on hover — the picture growing back.
+   Translates are % of the 24-unit view box */
+.astro-mini-dock-arrow {
+  transform-box: view-box;
+  transition: translate var(--dur-dock-arrows) var(--ease-dock-arrows);
+}
+
+.astro-mini-dock-button:is(:hover, :focus-visible) {
+  translate: 0 calc(var(--dock-button-lift) * var(--du) * -1);
+  background: var(--glass-dock-button-hover);
+  box-shadow: var(--shadow-dock-button-hover);
+}
+
+.astro-mini-dock-button:is(:hover, :focus-visible) .astro-mini-dock-arrow[data-corner='tl'] {
+  translate: -8.3333% -8.3333%;
+}
+
+.astro-mini-dock-button:is(:hover, :focus-visible) .astro-mini-dock-arrow[data-corner='br'] {
+  translate: 8.3333% 8.3333%;
+}
+
+.astro-mini-dock-button:focus-visible {
+  outline: var(--focus-outline);
+  outline-offset: var(--focus-offset);
+}
+
+/* Touch: the Figma height is under a finger's reach on the scaled-down phone card */
+@media (pointer: coarse) {
+  .astro-mini-dock-button {
+    min-height: var(--size-touch);
+  }
+}
+
+/* ---------- Source + live time, bottom left ---------- */
+.astro-mini-dock-footer {
+  position: absolute;
+  bottom: calc(var(--dock-footer-y) * var(--du));
+  left: calc(var(--dock-footer-x) * var(--du));
+  font-size: max(calc(var(--dock-footer-text) * var(--du)), var(--text-3xs));
+  font-weight: var(--weight-hud);
+  line-height: 1;
+  letter-spacing: var(--tracking-tag);
+  text-transform: uppercase;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: rgb(var(--rgb-cyan) / 0.5);
+}
+
+/* ---------- Ghost of the floating window, bottom right ---------- */
+.astro-mini-dock-ghost {
+  position: absolute;
+  right: calc(var(--dock-ghost-x) * var(--du));
+  bottom: calc(var(--dock-ghost-y) * var(--du));
+  display: grid;
+  place-items: center;
+  width: calc(var(--dock-ghost-w) * var(--du));
+  height: calc(var(--dock-ghost-h) * var(--du));
+  font-size: calc(var(--dock-ghost-text) * var(--du));
+  font-weight: var(--weight-hud);
+  line-height: 1;
+  letter-spacing: var(--tracking-tag);
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: rgb(var(--rgb-cyan) / 0.7);
+  border: 1.5px dashed var(--border-dock-ghost);
+  border-radius: calc(var(--dock-ghost-r) * var(--du));
+  /* Lights up as the orb's window lands in its corner (the dock's loop, above) */
+  animation: mini-dock-ghost var(--dur-dock-cycle) var(--ease-in-out) var(--dur-dock-rise) infinite backwards;
+}
+
+/* Narrow docks (the phone card): the ghost would crowd the footer and its label would be unreadable */
+@container mini-dock (max-width: 600px) {
+  .astro-mini-dock-ghost {
+    display: none;
+  }
+}
+
+@keyframes mini-dock-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes mini-dock-rise {
+  from {
+    opacity: 0;
+    translate: 0 calc(16 * var(--du));
+  }
+}
+
+@keyframes mini-dock-ripple {
+  0% {
+    transform: scale(0.85);
+    opacity: 0.9;
+  }
+
+  100% {
+    transform: scale(1.35);
+    opacity: 0;
+  }
+}
+
+/* Starts large over the screen (scale about the window's bottom-right corner), settles with a wobble */
+@keyframes mini-dock-fly {
+  0%,
+  12% {
+    transform: translate(-22.9167%, -18.75%) scale(1.95);
+    opacity: 0.1;
+  }
+
+  38% {
+    transform: translate(2.0833%, 1.6667%) scale(0.94);
+    opacity: 1;
+  }
+
+  48%,
+  100% {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@keyframes mini-dock-signal {
+  0%,
+  30% {
+    opacity: 0.35;
+  }
+
+  50%,
+  80% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0.35;
+  }
+}
+
+@keyframes mini-dock-ghost {
+  0%,
+  30% {
+    opacity: 0.25;
+  }
+
+  50%,
+  80% {
+    opacity: 1;
+    box-shadow: var(--glow-dock-ghost);
+  }
+
+  100% {
+    opacity: 0.25;
+  }
+}
+
+/* Still: the window rests in its corner, the ring sits around the orb, the dot and the ghost fully drawn */
+@media (prefers-reduced-motion: reduce) {
+  .astro-mini-dock,
+  .astro-mini-dock-notice,
+  .astro-mini-dock-orb::after,
+  .astro-mini-dock-window,
+  .astro-mini-dock-dot,
+  .astro-mini-dock-ghost {
+    animation: none;
+  }
+
+  .astro-mini-dock-button,
+  .astro-mini-dock-arrow {
+    transition: none;
+  }
+}

@@ -1,0 +1,545 @@
+/*
+ * End screen (reference .ue): frosted picture; three 216-wide cards on a shallow curve (outer
+ * cards turned 10° toward the centre) centred on the player, actions below. The heading is the
+ * top HUD ("End of video / Up next"), which stays up over this screen.
+ */
+.astro-up-next {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-overlay);
+  pointer-events: none;
+  visibility: hidden;
+  transition: visibility 0s var(--dur-overlay);
+}
+
+.astro-up-next[data-open] {
+  pointer-events: auto;
+  visibility: visible;
+  transition: visibility 0s;
+}
+
+.astro-up-next-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgb(var(--rgb-night) / 0.46);
+  backdrop-filter: var(--blur-overlay);
+  opacity: 0;
+  transition: opacity var(--dur-overlay) ease;
+}
+
+.astro-up-next[data-open] .astro-up-next-backdrop {
+  opacity: 1;
+}
+
+.astro-up-next-inner {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transform: translateY(calc(26 * var(--u)));
+  transition:
+    opacity 0.45s ease,
+    transform 0.7s var(--ease-out);
+}
+
+.astro-up-next[data-open] .astro-up-next-inner {
+  opacity: 1;
+  transform: none;
+}
+
+.astro-up-next-row {
+  position: absolute;
+  top: calc(50% - var(--vz-ue-row-rise) * var(--u));
+  right: 0;
+  left: 0;
+  display: flex;
+  justify-content: center;
+  gap: calc(var(--vz-card-gap) * var(--u));
+  height: calc(var(--vz-ue-row-h) * var(--u));
+  perspective: calc(1100 * var(--u));
+  perspective-origin: 50% 50%;
+}
+
+.astro-up-next-card {
+  --card-turn: 0deg;
+  --card-lift: 0;
+  position: relative;
+  display: block;
+  flex: 0 0 calc(var(--vz-card-w) * var(--u));
+  width: calc(var(--vz-card-w) * var(--u));
+  margin: 0;
+  padding: 0;
+  font-family: var(--font-display);
+  color: var(--clr-ice);
+  text-align: left;
+  text-shadow: inherit;
+  background: transparent;
+  border: 0;
+  outline: none;
+  cursor: pointer;
+  transform: rotateY(var(--card-turn)) translateZ(calc(var(--card-lift) * var(--u)));
+  /* Magnet (UpNext.tsx): --card-mx / --card-my run −1…1 across the card */
+  translate:
+    calc(var(--card-mx, 0) * var(--vz-card-magnet) * var(--u))
+    calc(var(--card-my, 0) * var(--vz-card-magnet) * var(--u));
+  transition:
+    transform 0.6s var(--ease-out),
+    translate var(--dur-magnet-release) var(--ease-spring);
+}
+
+.astro-up-next-card:nth-child(1) {
+  --card-turn: var(--vz-card-turn);
+  transform-origin: 100% 50%;
+}
+
+/* The last card of three, or the second of a pair (a three-video library shows the other two):
+   both ends of the curve turn in */
+.astro-up-next-card:nth-child(3),
+.astro-up-next-card:nth-child(2):last-child {
+  --card-turn: calc(var(--vz-card-turn) * -1);
+  transform-origin: 0 50%;
+}
+
+/* Hover comes in quickly; leaving keeps the slower settle above */
+.astro-up-next-card:is(:hover, :focus-visible) {
+  --card-lift: var(--vz-card-lift);
+  transition:
+    transform var(--dur-card-lift) var(--ease-out),
+    translate var(--dur-magnet-follow) var(--ease-magnet);
+}
+
+/* backwards, not both: once the cards are in, `translate` is free for the magnet */
+.astro-up-next[data-open] .astro-up-next-card {
+  animation: up-next-card-in 0.7s var(--ease-out) backwards;
+}
+
+.astro-up-next[data-open] .astro-up-next-card:nth-child(1) {
+  animation-delay: 0.12s;
+}
+
+.astro-up-next[data-open] .astro-up-next-card:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.astro-up-next[data-open] .astro-up-next-card:nth-child(3) {
+  animation-delay: 0.28s;
+}
+
+@keyframes up-next-card-in {
+  from {
+    opacity: 0;
+    translate: 0 calc(40 * var(--u));
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+.astro-up-next-thumb {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: calc(var(--vz-card-h) * var(--u));
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--clr-card);
+  border-radius: calc(var(--vz-card-r) * var(--u));
+  box-shadow: var(--shadow-card);
+  transition: box-shadow 0.35s ease;
+}
+
+.astro-up-next-thumb::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+  pointer-events: none;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px rgb(var(--rgb-cyan) / 0.26);
+  transition: box-shadow 0.35s ease;
+}
+
+.astro-up-next-card:is(:hover, :focus-visible) .astro-up-next-thumb {
+  box-shadow: var(--shadow-card-hover);
+  transition-duration: var(--dur-card-hover);
+}
+
+.astro-up-next-card:is(:hover, :focus-visible) .astro-up-next-thumb::after {
+  box-shadow:
+    inset 0 0 0 1.5px var(--clr-cyan),
+    inset 0 0 22px rgb(var(--rgb-glow) / 0.35);
+  transition-duration: var(--dur-card-hover);
+}
+
+.astro-up-next-still {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-width: 100%;
+  min-height: 100%;
+  overflow: hidden;
+  filter: saturate(0.85) brightness(0.78);
+  transition: filter 0.45s ease;
+}
+
+.astro-up-next-card:is(:hover, :focus-visible) .astro-up-next-still {
+  filter: none;
+  transition: filter var(--dur-card-hover) var(--ease-out);
+}
+
+/* The poster inside the <picture> */
+.astro-up-next-still img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.astro-up-next-thumb video {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: saturate(0.85) brightness(0.78);
+  transition:
+    filter 0.45s ease,
+    transform 0.8s var(--ease-out);
+}
+
+.astro-up-next-card:is(:hover, :focus-visible) .astro-up-next-thumb video {
+  filter: none;
+  transform: scale(1.05);
+}
+
+.astro-up-next-play {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(var(--vz-card-play) * var(--u));
+  height: calc(var(--vz-card-play) * var(--u));
+  font-size: calc(18 * var(--u));
+  color: var(--clr-white);
+  background: rgb(var(--rgb-glass-hi) / 0.18);
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgb(var(--rgb-white) / 0.3);
+  backdrop-filter: var(--blur-sub);
+  opacity: 0;
+  translate: -50% -50%;
+  scale: 0.7;
+  transition:
+    opacity 0.3s ease,
+    scale 0.45s var(--ease-pop);
+}
+
+.astro-up-next-play > svg {
+  margin-left: calc(2 * var(--u));
+  filter: drop-shadow(0 0 4px var(--clr-glow));
+}
+
+.astro-up-next-card:is(:hover, :focus-visible) .astro-up-next-play {
+  opacity: 1;
+  scale: 1;
+  transition:
+    opacity var(--dur-card-hover) var(--ease-out),
+    scale var(--dur-card-lift) var(--ease-pop);
+}
+
+.astro-up-next-length {
+  position: absolute;
+  right: calc(8 * var(--u));
+  bottom: calc(8 * var(--u));
+  padding: calc(3 * var(--u)) calc(7 * var(--u));
+  font-size: max(calc(12 * var(--u)), var(--text-3xs));
+  font-weight: var(--weight-hud);
+  font-variant-numeric: tabular-nums;
+  color: var(--clr-ice);
+  text-shadow: none;
+  background: rgb(var(--rgb-night) / 0.7);
+  border-radius: calc(6 * var(--u));
+}
+
+.astro-up-next-countdown {
+  position: absolute;
+  top: calc(8 * var(--u));
+  left: calc(8 * var(--u));
+  padding: calc(4 * var(--u)) calc(9 * var(--u));
+  font-size: max(calc(11 * var(--u)), var(--text-3xs));
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--clr-white);
+  text-shadow: 0 0 6px rgb(var(--rgb-glow) / 0.8);
+  background: rgb(var(--rgb-night) / 0.62);
+  border-radius: var(--radius-pill);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.astro-up-next-progress {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: calc(3 * var(--u));
+  min-height: 2px;
+  background: var(--clr-white);
+  box-shadow: 0 0 10px var(--clr-glow);
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+  opacity: 0;
+}
+
+.astro-up-next[data-countdown] .astro-up-next-countdown {
+  opacity: 1;
+}
+
+.astro-up-next[data-countdown] .astro-up-next-progress {
+  opacity: 1;
+  animation: up-next-progress 8s linear 0.3s forwards;
+}
+
+@keyframes up-next-progress {
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.astro-up-next-card-title {
+  display: block;
+  margin-top: calc(12 * var(--u));
+  font-size: max(calc(15 * var(--u)), var(--text-xs));
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--clr-white);
+}
+
+.astro-up-next-card-meta {
+  display: block;
+  margin-top: calc(5 * var(--u));
+  font-size: max(calc(10 * var(--u)), var(--text-3xs));
+  font-weight: var(--weight-hud);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--clr-group-range);
+  text-shadow: none;
+}
+
+.astro-up-next-actions {
+  position: absolute;
+  top: calc(50% + var(--vz-ue-actions-drop) * var(--u));
+  right: 0;
+  left: 0;
+  justify-content: center;
+  display: flex;
+  align-items: center;
+  gap: calc(14 * var(--u));
+}
+
+.astro-up-next-button {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(10 * var(--u));
+  height: max(calc(44 * var(--u)), var(--size-touch));
+  padding: 0 calc(20 * var(--u)) 0 calc(16 * var(--u));
+  font-family: var(--font-display);
+  font-size: max(calc(12 * var(--u)), var(--text-3xs));
+  font-weight: 600;
+  letter-spacing: var(--tracking-button);
+  text-transform: uppercase;
+  color: var(--clr-white);
+  text-shadow: inherit;
+  background: var(--glass-pill);
+  border: 0;
+  border-radius: var(--radius-pill);
+  box-shadow: inset 0 0 0 1px rgb(var(--rgb-cyan) / 0.3);
+  backdrop-filter: var(--blur-pill);
+  cursor: pointer;
+  transition:
+    box-shadow 0.3s,
+    background 0.3s,
+    opacity 0.3s;
+}
+
+.astro-up-next-button:is(:hover, :focus-visible) {
+  outline: none;
+  box-shadow:
+    inset 0 0 0 1.5px var(--clr-cyan),
+    0 0 22px rgb(var(--rgb-glow) / 0.35);
+}
+
+.astro-up-next-button > svg {
+  font-size: max(calc(18 * var(--u)), var(--text-sm));
+  stroke-width: 2;
+  transition: transform 0.6s var(--ease-tip);
+}
+
+.astro-up-next-button:hover > svg {
+  transform: rotate(-300deg);
+}
+
+.astro-up-next-button[data-variant='ghost'] {
+  max-width: max(calc(200 * var(--u)), 12rem); /* artboard cap, with a floor for compact players */
+  overflow: hidden;
+  white-space: nowrap;
+  padding: 0 calc(14 * var(--u));
+  color: rgb(var(--rgb-ice) / 0.7);
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+.astro-up-next-button[data-variant='ghost']:is(:hover, :focus-visible) {
+  color: var(--clr-white);
+  text-shadow: 0 0 8px rgb(var(--rgb-glow) / 0.8);
+  box-shadow: none;
+}
+
+/* Keyboard focus on the ghost button still needs a visible ring */
+.astro-up-next-button[data-variant='ghost']:focus-visible {
+  outline: var(--focus-outline);
+  outline-offset: var(--focus-offset);
+}
+
+.astro-up-next-button[data-variant='ghost'] {
+  transition:
+    opacity 0.25s ease,
+    color 0.3s,
+    text-shadow 0.3s;
+}
+
+/* Dock layouts: cards shrink to the width; the curve flattens */
+/*
+ * Dock layouts: the artboard geometry would be too small, so the screen becomes a centred
+ * column (row, then actions) that clears the title at the top and the dock at the bottom.
+ */
+@container astro (max-width: 768px) {
+  .astro-up-next-inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.9rem;
+    padding: 3.6rem 3% 6.4rem;
+  }
+
+  .astro-up-next-row,
+  .astro-up-next-actions {
+    position: static;
+    height: auto;
+  }
+
+  .astro-up-next-row {
+    gap: 0.6rem;
+    max-width: 94cqi;
+  }
+
+  .astro-up-next-card {
+    flex-basis: 28cqi;
+    width: 28cqi;
+    transform: none;
+  }
+
+  .astro-up-next-thumb {
+    height: calc(28cqi * 0.5625);
+  }
+}
+
+@container astro (max-height: 460px) {
+  .astro-up-next-inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    padding: 2.6rem 3% 5.6rem;
+  }
+
+  .astro-up-next-row,
+  .astro-up-next-actions {
+    position: static;
+    height: auto;
+  }
+
+  .astro-up-next-card {
+    flex-basis: min(28cqi, 30cqb);
+    width: min(28cqi, 30cqb);
+    transform: none;
+  }
+
+  .astro-up-next-thumb {
+    height: calc(min(28cqi, 30cqb) * 0.5625);
+  }
+
+  .astro-up-next-card-meta {
+    display: none;
+  }
+}
+
+/* One card on very narrow players, sized by whichever of width / height is tighter */
+@container astro (max-width: 480px) {
+  .astro-up-next-card:nth-child(n + 2) {
+    display: none;
+  }
+
+  .astro-up-next-card {
+    flex-basis: min(56cqi, 52cqb);
+    width: min(56cqi, 52cqb);
+  }
+
+  .astro-up-next-thumb {
+    height: calc(min(56cqi, 52cqb) * 0.5625);
+  }
+}
+
+/* Very short players (small embeds): thumbnail + actions only; the card keeps its accessible name */
+@container astro (max-height: 300px) {
+  .astro-up-next-card {
+    flex-basis: min(56cqi, 40cqb);
+    width: min(56cqi, 40cqb);
+  }
+
+  .astro-up-next-thumb {
+    height: calc(min(56cqi, 40cqb) * 0.5625);
+  }
+
+  .astro-up-next-card-title {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .astro-up-next *,
+  .astro-up-next[data-open] .astro-up-next-card,
+  .astro-up-next[data-countdown] .astro-up-next-progress,
+  .astro-up-next-button[data-variant='ghost'] {
+    animation: none;
+    transition: opacity 0.2s ease;
+  }
+
+  .astro-up-next[data-countdown] .astro-up-next-progress {
+    transform: scaleX(1);
+  }
+
+  /* No moving previews: the still stays */
+  .astro-up-next-thumb video {
+    display: none;
+  }
+
+  /* The hover-in transitions above outrank `.up-next *`: the same opacity-only fade for them */
+  .astro-up-next-card:is(:hover, :focus-visible),
+  .astro-up-next-card:is(:hover, :focus-visible) :is(.astro-up-next-still, .astro-up-next-play) {
+    transition: opacity 0.2s ease;
+  }
+
+  /* No magnet drift (UpNext.tsx skips it too) */
+  .astro-up-next-card,
+  .astro-up-next-card:is(:hover, :focus-visible) {
+    translate: none;
+  }
+}

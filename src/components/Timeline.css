@@ -1,0 +1,538 @@
+/*
+ * Visor HUD timeline: 760 wide, 46 from the bottom, tipped back 46° on its bottom edge.
+ * The seek bar sits on the hinge, so pointer math stays exact under the tilt. The preview
+ * and chapter pill render in .timeline-overlay — same footprint, never tilted.
+ */
+.astro-controls {
+  --tl-w: calc(var(--vz-timeline-w) * var(--u));
+  --tl-bottom: calc(var(--vz-timeline-bottom) * var(--u));
+  --seek-pad: calc(var(--vz-seek-pad) * var(--u));
+  --seek-h: calc(var(--vz-seek-h) * var(--u));
+  /* room the preview may use beyond the timeline before clamping (reference: 12 from the player edge) */
+  --pv-room: calc(((var(--vz-artboard) - var(--vz-timeline-w)) / 2 - var(--vz-preview-edge)) * var(--u));
+  --pv-w: calc(var(--vz-preview-w) * var(--u));
+  --pv-h: calc(var(--vz-preview-h) * var(--u));
+}
+
+/* Landscape phones (AstroSkin.css): --u follows the height there, so the player is no longer 1280
+   units wide — the preview's spare room comes from the real width */
+@container astro (aspect-ratio > 4 / 3) and (max-height: 460px) and (min-height: 261px) {
+  .astro-controls {
+    --pv-room: calc((100cqi - var(--tl-w)) / 2 - var(--vz-preview-edge) * var(--u));
+  }
+}
+
+/* Portrait players (AstroSkin.css, Figma 402 × 310): flat, 12 design px from the sides, in the 64-tall
+   bar under the picture — the bar is the controls' ::before, so it comes and goes with the HUD
+   (timecodes, ruler, track and playhead: after their base rules, under Layout adaptation) */
+@container astro (max-width: 768px) and (aspect-ratio <= 4 / 3) and (min-height: 261px) {
+  .astro-controls {
+    --tl-w: calc(100cqi - 2 * var(--vz-portrait-timeline-side) * var(--u));
+    --tl-bottom: calc(
+      100cqb - var(--pic-y) - var(--pic-half) - (var(--vz-portrait-bar-h) - var(--vz-portrait-timeline-bottom)) * var(--u)
+    );
+    --seek-h: calc(var(--vz-portrait-seek-h) * var(--u));
+    --pv-room: calc((100cqi - var(--tl-w)) / 2 - var(--vz-preview-edge) * var(--u));
+  }
+
+  .astro-controls::before {
+    content: '';
+    position: absolute;
+    top: calc(var(--pic-y) + var(--pic-half));
+    right: 0;
+    left: 0;
+    height: calc(var(--vz-portrait-bar-h) * var(--u));
+    background: var(--surface-portrait-bar);
+    backdrop-filter: var(--blur-portrait-bar);
+    transition: opacity var(--dur-visor-fade-in) ease var(--delay-visor-timeline);
+  }
+
+  .astro-controls:not([data-visible])::before {
+    opacity: 0;
+    transition: opacity var(--dur-visor-fade-out) ease;
+  }
+}
+
+.astro-timeline {
+  position: absolute;
+  bottom: var(--tl-bottom);
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--vz-timeline-gap) * var(--u));
+  width: var(--tl-w);
+  translate: -50% 0;
+  transform-origin: 50% 100%;
+  transform: rotateX(var(--vz-timeline-tilt));
+}
+
+/* ---------- Timecodes ---------- */
+.astro-timeline-times {
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.astro-timeline-code {
+  font-size: max(calc(var(--vz-time) * var(--u)), var(--text-xs));
+  font-weight: var(--weight-hud);
+  letter-spacing: var(--tracking-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--clr-white);
+}
+
+.astro-timeline-code[data-type='duration'] {
+  color: var(--clr-cyan-bright);
+}
+
+/* ---------- Seek bar ---------- */
+.astro-timeline-slider {
+  position: relative;
+  height: var(--seek-h);
+  padding-block: var(--seek-pad);
+  margin-block: calc(var(--seek-pad) * -1);
+  box-sizing: content-box;
+  cursor: pointer;
+  touch-action: none;
+  outline: none;
+}
+
+/* Ruler: 1-unit ticks every 14 across the top of the bar */
+.astro-timeline-ruler {
+  position: absolute;
+  top: var(--seek-pad);
+  right: 0;
+  left: 0;
+  height: calc(var(--vz-tick-h) * var(--u));
+  background: repeating-linear-gradient(
+    90deg,
+    var(--clr-ice-a45) 0 max(calc(var(--u) * 1), 1px),
+    transparent max(calc(var(--u) * 1), 1px) calc(var(--vz-tick-step) * var(--u))
+  );
+  pointer-events: none;
+}
+
+.astro-timeline-track {
+  position: absolute;
+  top: var(--seek-pad);
+  left: 0;
+  width: 100%;
+  height: calc(20 * var(--u));
+  overflow: visible;
+  pointer-events: none;
+}
+
+.astro-timeline-track path {
+  fill: none;
+  transition:
+    d var(--dur-bump) var(--ease-glide),
+    stroke-width 0.25s ease;
+}
+
+/* While the pointer is on the slider (or dragging) the liquid track, playhead rise and hover line
+   follow it exactly: restarting a main-thread `d` / translate transition on every pointer move made
+   the hover uneven. The glide stays for the pointer entering and leaving. */
+.astro-timeline-slider:is([data-pointing], [data-dragging]) .astro-timeline-track path {
+  transition: stroke-width 0.25s ease;
+}
+
+.astro-timeline-slider:is([data-pointing], [data-dragging]) :is(.astro-timeline-thumb, .astro-timeline-hover) {
+  transition: none;
+}
+
+.astro-timeline-track-halo {
+  fill: none;
+  stroke: var(--track-halo);
+  stroke-width: 6;
+}
+
+.astro-timeline-segment[data-hovered] .astro-timeline-track-halo {
+  stroke-width: 8.5;
+}
+
+.astro-timeline-track-base,
+.astro-timeline-track-buffer {
+  stroke: var(--track-base);
+  stroke-width: 2;
+}
+
+/* Drawn over the base: buffered stretches read a step brighter (≈0.48 together) */
+.astro-timeline-track-buffer {
+  stroke: var(--track-buffer);
+}
+
+.astro-timeline-track-fill {
+  stroke: var(--clr-cyan);
+  stroke-width: 4;
+  stroke-linecap: butt;
+  filter: var(--fill-glow);
+}
+
+/* Aurora theme: the played fill is the flowing gradient (--timeline-flow, set in Timeline.tsx).
+   Each stop runs the same colour cycle a quarter-turn apart, so the colours travel left to right. */
+.astro[data-theme='aurora'] .astro-timeline-track-fill {
+  stroke: var(--timeline-flow);
+}
+
+.astro-timeline-flow-stop {
+  stop-color: rgb(var(--rgb-aurora-1));
+}
+
+.astro-timeline-flow-stop[data-stop='2'] {
+  stop-color: rgb(var(--rgb-aurora-2));
+}
+
+.astro-timeline-flow-stop[data-stop='3'] {
+  stop-color: rgb(var(--rgb-aurora-3));
+}
+
+.astro-timeline-flow-stop[data-stop='4'] {
+  stop-color: rgb(var(--rgb-aurora-4));
+}
+
+.astro[data-theme='aurora'] .astro-timeline-flow-stop {
+  animation: timeline-aurora-flow var(--dur-aurora) linear infinite;
+}
+
+/* Negative delays start each stop on its own colour in the cycle */
+.astro[data-theme='aurora'] .astro-timeline-flow-stop[data-stop='2'] {
+  animation-delay: calc(var(--dur-aurora) * -0.75);
+}
+
+.astro[data-theme='aurora'] .astro-timeline-flow-stop[data-stop='3'] {
+  animation-delay: calc(var(--dur-aurora) * -0.5);
+}
+
+.astro[data-theme='aurora'] .astro-timeline-flow-stop[data-stop='4'] {
+  animation-delay: calc(var(--dur-aurora) * -0.25);
+}
+
+/* Stop-colour animation repaints the SVG every frame; with the HUD hidden the timeline is invisible,
+   so the flow holds and resumes in place when the HUD returns (a 300 ms fade-out is ~2 % of a cycle) */
+.astro-controls:not([data-visible]) .astro-timeline-flow-stop {
+  animation-play-state: paused;
+}
+
+@keyframes timeline-aurora-flow {
+  0%,
+  100% {
+    stop-color: rgb(var(--rgb-aurora-1));
+  }
+  25% {
+    stop-color: rgb(var(--rgb-aurora-4));
+  }
+  50% {
+    stop-color: rgb(var(--rgb-aurora-3));
+  }
+  75% {
+    stop-color: rgb(var(--rgb-aurora-2));
+  }
+}
+
+/* The chapter under the pointer swells (reference: track 2 → 4, fill 4 → 6.5) */
+.astro-timeline-segment[data-hovered] :is(.astro-timeline-track-base, .astro-timeline-track-buffer) {
+  stroke-width: 4;
+}
+
+.astro-timeline-segment[data-hovered] .astro-timeline-track-fill {
+  stroke-width: 6.5;
+}
+
+/* Hover line, chapter markers and playhead ride the bump (--rise in artboard units) */
+.astro-timeline-hover,
+.astro-timeline-marker,
+.astro-timeline-thumb {
+  position: absolute;
+  translate: -50% calc(var(--rise, 0) * var(--u));
+  transition: translate var(--dur-bump) var(--ease-glide);
+  pointer-events: none;
+}
+
+.astro-timeline-hover {
+  top: calc(var(--seek-pad) + 2 * var(--u));
+  width: max(calc(var(--vz-marker-w) * var(--u)), 1px);
+  height: calc(var(--vz-hover-h) * var(--u));
+  background: rgb(var(--rgb-white) / 0.75);
+  opacity: 0;
+  transition:
+    opacity 0.2s,
+    translate var(--dur-bump) var(--ease-glide);
+}
+
+.astro-timeline-hover[data-visible] {
+  opacity: 1;
+}
+
+.astro-timeline-marker {
+  top: calc(var(--seek-pad) + 4 * var(--u));
+  width: max(calc(var(--vz-marker-w) * var(--u)), 1px);
+  height: calc(var(--vz-marker-h) * var(--u));
+  background: var(--clr-white);
+}
+
+/* Playhead (the Video.js thumb — keyboard focusable). --play-x is written on it per animation frame
+   from the (extrapolated) video clock (Timeline.tsx): a compositor transform, so it glides. */
+.astro-timeline-thumb {
+  top: var(--seek-pad);
+  left: 0;
+  transform: translateX(var(--play-x, 0px));
+  will-change: transform;
+  width: calc(var(--vz-head-w) * var(--u));
+  height: calc(var(--vz-head-h) * var(--u));
+  background: var(--clr-white);
+  box-shadow: var(--shadow-head);
+}
+
+.astro-timeline-thumb:focus-visible {
+  outline: var(--focus-outline);
+  outline-offset: var(--focus-offset);
+}
+
+/* ---------- Overlay: preview + chapter pill (screen space) ---------- */
+.astro-timeline-overlay {
+  position: absolute;
+  z-index: var(--z-hud-preview); /* over the subtitle plate (reference .pv / .tip) */
+  bottom: calc(var(--tl-bottom) + var(--seek-h) + var(--seek-pad));
+  left: 50%;
+  width: var(--tl-w);
+  height: 0;
+  translate: -50% 0;
+  pointer-events: none;
+}
+
+.astro-timeline-preview,
+.astro-timeline-tip {
+  position: absolute;
+  bottom: calc(var(--vz-preview-lift) * var(--u));
+  left: clamp(calc(var(--pv-w) / 2 - var(--pv-room)), var(--preview-at), calc(100% - var(--pv-w) / 2 + var(--pv-room)));
+  translate: -50% 0;
+  pointer-events: none;
+}
+
+.astro-timeline-preview {
+  width: var(--pv-w);
+  height: var(--pv-h);
+  overflow: hidden;
+  background: var(--clr-preview-bg);
+  border-radius: calc(2 * var(--u));
+  box-shadow: var(--shadow-preview);
+  transform-origin: 50% 100%;
+  transform: perspective(calc(600 * var(--u))) rotateX(var(--vz-preview-flip));
+  opacity: 0;
+  transition:
+    opacity 0.25s ease,
+    transform var(--dur-preview) var(--ease-preview);
+}
+
+.astro-timeline-preview[data-visible] {
+  opacity: 1;
+  transform: perspective(calc(600 * var(--u))) rotateX(0deg);
+}
+
+/* The thumbnail scales the storyboard tile to cover these constraints */
+.astro-timeline-preview-thumb {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-width: var(--pv-w);
+  min-height: var(--pv-h);
+  max-width: var(--pv-w);
+  overflow: hidden;
+}
+
+.astro-timeline-preview-thumb[data-hidden] {
+  visibility: hidden;
+}
+
+.astro-timeline-preview-image {
+  display: block;
+}
+
+.astro-timeline-preview-meta {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(2 * var(--u));
+  padding: calc(26 * var(--u)) calc(12 * var(--u)) calc(9 * var(--u));
+  font-size: max(calc(var(--vz-preview-text) * var(--u)), var(--text-2xs));
+  font-weight: var(--weight-hud);
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--clr-white);
+  background: linear-gradient(transparent, rgb(var(--rgb-black) / 0.7));
+}
+
+.astro-timeline-preview-chapter {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: max(calc(var(--vz-preview-chap) * var(--u)), var(--text-3xs));
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--clr-cyan-bright);
+}
+
+.astro-timeline-preview-chapter:empty {
+  display: none;
+}
+
+/* Chapter pill when the pointer sits on a marker (reference .tip) */
+.astro-timeline-tip {
+  display: flex;
+  align-items: center;
+  gap: calc(8 * var(--u));
+  padding: calc(8 * var(--u)) calc(14 * var(--u));
+  font-size: max(calc(var(--vz-tip-text) * var(--u)), var(--text-2xs));
+  font-weight: var(--weight-hud);
+  white-space: nowrap;
+  color: var(--clr-white);
+  background: var(--glass-tip);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-tip);
+  backdrop-filter: var(--blur-tip);
+  transform-origin: 50% 100%;
+  scale: 0.9;
+  opacity: 0;
+  transition:
+    opacity 0.18s ease,
+    scale 0.22s var(--ease-tip);
+}
+
+.astro-timeline-tip[data-visible] {
+  scale: 1;
+  opacity: 1;
+}
+
+.astro-timeline-tip-index {
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+  color: var(--clr-cyan);
+}
+
+/* ---------- Layout adaptation ---------- */
+/* Portrait players (Figma): ice timecodes on an 18px line, a ruler with a major tick every fourth, one
+   track height for the chapters and the progress (the hovered chapter still swells), the playhead turned 12° */
+@container astro (max-width: 768px) and (aspect-ratio <= 4 / 3) and (min-height: 261px) {
+  .astro-timeline-code,
+  .astro-timeline-code[data-type='duration'] {
+    line-height: var(--vz-time-leading);
+    color: var(--clr-ice);
+  }
+
+  .astro-timeline-track {
+    top: calc(var(--seek-pad) + (var(--vz-portrait-track-y) - 10) * var(--u));
+  }
+
+  .astro-timeline-track :is(.astro-timeline-track-base, .astro-timeline-track-buffer, .astro-timeline-track-fill) {
+    stroke-width: var(--vz-portrait-track);
+    stroke-linecap: round;
+  }
+
+  .astro-timeline-track .astro-timeline-track-halo {
+    stroke-width: calc(var(--vz-portrait-track) + 4);
+  }
+
+  /* :where() keeps it under the Aurora theme's flowing fill */
+  :where(.astro-timeline-track) .astro-timeline-track-fill {
+    stroke: var(--clr-glow);
+  }
+
+  .astro-timeline-segment[data-hovered] :is(.astro-timeline-track-base, .astro-timeline-track-buffer, .astro-timeline-track-fill) {
+    stroke-width: calc(var(--vz-portrait-track) + 2);
+  }
+
+  .astro-timeline-segment[data-hovered] .astro-timeline-track-halo {
+    stroke-width: calc(var(--vz-portrait-track) + 6);
+  }
+
+  .astro-timeline-ruler {
+    --tick-w: calc(var(--vz-portrait-tick-w) * var(--u));
+    --tick-step: calc(var(--vz-portrait-tick-step) * var(--u));
+    height: calc(var(--vz-portrait-tick-major) * var(--u));
+    /* One tick per background tile, tiled with repeat-x — not a repeating-linear-gradient: a sub-pixel stripe
+       repeated across the whole bar loses precision on phone GPUs and drops ticks here and there */
+    background:
+      linear-gradient(90deg, var(--clr-white) var(--tick-w), transparent var(--tick-w))
+        0 0 / calc(4 * var(--tick-step)) 100% repeat-x,
+      linear-gradient(90deg, var(--clr-white) var(--tick-w), transparent var(--tick-w))
+        0 100% / var(--tick-step) calc(var(--vz-portrait-tick-minor) * var(--u)) repeat-x;
+  }
+
+  /* The turn goes after the --play-x slide in the transform list, so the playhead turns in place. (The
+     `rotate` property applies outside `transform`, so it also turned the slide: the playhead sank by
+     sin 12° of its offset, ~0.2 px per px of progress.) */
+  .astro-timeline-thumb {
+    top: calc(var(--seek-pad) + var(--vz-portrait-head-top) * var(--u));
+    border-radius: calc(var(--vz-portrait-head-r) * var(--u));
+    transform: translateX(var(--play-x, 0px)) rotate(var(--vz-portrait-head-turn));
+  }
+}
+
+@container astro (max-width: 768px) and (max-height: 260px) {
+  .astro-controls {
+    --tl-w: 92cqi;
+    --tl-bottom: 0.4rem;
+    --seek-h: 1.1rem;
+    --seek-pad: 0.5rem;
+    --pv-room: calc(4cqi - 0.5rem);
+    --pv-w: clamp(8rem, 34cqi, 12.5rem);
+    --pv-h: calc(var(--pv-w) * 0.56);
+  }
+
+  .astro-timeline {
+    transform: none;
+  }
+}
+
+@container astro (max-height: 260px) {
+  .astro-controls {
+    --tl-w: 92cqi;
+    --tl-bottom: 0.4rem;
+    --seek-h: 1.1rem;
+    --seek-pad: 0.5rem;
+    --pv-room: calc(4cqi - 0.5rem);
+    --pv-w: clamp(7rem, 26cqi, 11rem);
+    --pv-h: calc(var(--pv-w) * 0.56);
+  }
+
+  .astro-timeline {
+    transform: none;
+  }
+}
+
+@container astro (max-height: 260px) {
+  .astro-controls {
+    --tl-bottom: 0.15rem;
+  }
+
+  .astro-timeline {
+    gap: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Aurora keeps its gradient, standing still */
+  .astro[data-theme='aurora'] .astro-timeline-flow-stop {
+    animation: none;
+  }
+
+  .astro-timeline-track path,
+  .astro-timeline-hover,
+  .astro-timeline-marker,
+  .astro-timeline-thumb,
+  .astro-timeline-preview,
+  .astro-timeline-preview[data-visible],
+  .astro-timeline-tip {
+    transition: opacity var(--dur-fast) linear;
+  }
+
+  .astro-timeline-preview,
+  .astro-timeline-preview[data-visible] {
+    transform: none;
+  }
+}

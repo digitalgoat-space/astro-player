@@ -1,0 +1,701 @@
+/*
+ * ASTRO skin root, wearing the Visor HUD design. The Video.js Container is a size container
+ * named `astro`; `--u` is one artboard pixel of the 1280 × 720 reference at the player's
+ * current width, so the HUD keeps the reference's proportions at any size (embeds,
+ * fullscreen, phones get their own visor layouts and tiny embeds a dock, via container queries).
+ *
+ * Layers: picture → dim (HUD up) → ambient glow → visor lens (HUD up) → vignette + sheen
+ * (always) → temporal fields → transcript / end screen → HUD (3D, perspective 900; the
+ * subtitle plate sits in it under the seek preview) → status pill / readouts / connection toast.
+ */
+.astro {
+  --u: calc(100cqi / var(--vz-artboard));
+  /* Effect multipliers layered on top of the user's display calibration */
+  --fx-brightness: 1;
+  --fx-contrast: 1;
+  --fx-saturate: 1;
+  --display-brightness: 1;
+  --display-contrast: 1;
+
+  position: relative;
+  z-index: 1; /* above the ambient glow behind it (Ambient.tsx) */
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: inherit; /* the wrapper's frame radius; the wrapper no longer clips (ambient spills out) */
+  container: astro / size;
+  font-family: var(--font-display);
+  color: var(--clr-ice);
+  background: var(--clr-stage);
+  isolation: isolate;
+  -webkit-tap-highlight-color: transparent;
+  /* Clicks and drags on the HUD (volume readout, labels, timecodes) must never select text */
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* The tilted timeline's top edge, from the player's bottom, as projected through the HUD's perspective
+   (.astro-controls: --vz-perspective, origin at the player's centre). With the transcript open the deck
+   and the transcript's bottom edge stack on it with even gaps (CenterDeck.css, Transcript.css), so they
+   keep their distance to the timeline at every player size and layout. Declared on the player's
+   children so it follows their --u and timeline overrides (landscape phones). --tl-h is the timeline's
+   height in artboard units: timecode line + gap + seek bar. */
+:where(.astro > *) {
+  --tl-h: calc(var(--vz-time) * var(--vz-time-leading) + var(--vz-timeline-gap) + var(--vz-seek-h));
+  --tl-top: calc(
+    50cqb - (50cqb - (var(--vz-timeline-bottom) + var(--tl-h) * cos(var(--vz-timeline-tilt))) * var(--u)) *
+      var(--vz-perspective) / (var(--vz-perspective) + var(--tl-h) * sin(var(--vz-timeline-tilt)))
+  );
+  /* The deck's centre (scaled orb) and the transcript's bottom edge, from the player's bottom. The
+     deck sits lower than the even-gap slot (--vz-deck-trx-low), the transcript keeps its bottom. */
+  --trx-deck-y: calc(var(--tl-top) + (var(--vz-deck-trx-low) + var(--vz-orb) * var(--vz-deck-trx-scale) / 2) * var(--u));
+  --trx-bottom: calc(var(--tl-top) + (var(--vz-deck-trx-gap) * 2 + var(--vz-orb) * var(--vz-deck-trx-scale)) * var(--u));
+}
+
+/* Text entry stays selectable / editable */
+.astro :is(input, textarea, [contenteditable]) {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.astro:focus {
+  outline: none;
+}
+
+/* No ring for focus handed over after a tap or click (focusQuietly, input.ts) until a key is pressed */
+.astro:focus-visible:not([data-focus-quiet]) {
+  outline: var(--focus-player);
+  outline-offset: -2px;
+}
+
+/* Idle with the HUD down: hide the pointer too (reference .hud.idle). Pointer visibility follows
+   Video.js activity only — never focus — so a clicked control can't keep the cursor on screen;
+   any pointer movement is activity and brings both back. */
+.astro:has(.astro-controls:not([data-visible])) {
+  cursor: none;
+}
+
+/* The picture (other videos in the skin — ambient glow, up-next cards — style themselves) */
+.astro > video {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-video);
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: var(--media-object-fit, contain);
+  object-position: var(--media-object-position, center);
+  background: var(--clr-stage);
+  /* No filter at rest: even an identity filter makes every video frame take an extra offscreen pass
+     and keeps the picture off hardware overlays. `none` interpolates as the identity functions, so
+     grade changes transition exactly as before. */
+  filter: none;
+  transition:
+    filter var(--dur-freeze) ease,
+    scale var(--dur-slow) var(--ease-out),
+    transform 0.6s var(--ease-page);
+}
+
+/* User calibration first (display.tsx encodes its curve as contrast + brightness; data-calibrated
+   while it is off neutral), then the temporal grade. Same four functions in every graded state. */
+.astro:is([data-calibrated], [data-temporal='frozen'], [data-temporal='warp-forward']) > video {
+  filter: contrast(var(--display-contrast)) brightness(calc(var(--display-brightness) * var(--fx-brightness)))
+    contrast(var(--fx-contrast)) saturate(var(--fx-saturate));
+}
+
+/* While calibrating (Settings › Display) the picture follows the sliders at once, without the grade fade */
+.astro:has(.astro-panel-display) > video {
+  transition:
+    scale var(--dur-slow) var(--ease-out),
+    transform 0.6s var(--ease-page);
+}
+
+/* Framing › Fill: crop to the player and zoom in 15 % (reference) */
+.astro[data-framing='fill'] > video {
+  object-fit: cover;
+  transform: scale(1.15);
+}
+
+/* Subtitles are drawn by the skin's own plate (Subtitles.tsx), not the browser */
+.astro > video::cue {
+  visibility: hidden;
+}
+
+.astro > video::-webkit-media-text-track-container {
+  display: none;
+}
+
+/* Temporal modes tint the picture — the frame always stays clearly visible.
+   Freeze Field: the reference's held-frame grade. */
+.astro[data-temporal='frozen'] {
+  --fx-saturate: 0.35;
+  --fx-contrast: 1.06;
+  --fx-brightness: 0.86;
+}
+
+.astro[data-temporal='warp-forward'] {
+  --fx-saturate: 1.18;
+  --fx-contrast: 1.06;
+}
+
+.astro[data-temporal='warp-forward'] video {
+  scale: 1.018;
+}
+
+/* Reverse Warp: the same grade, on the reverse surface over the paused picture (ReverseSurface.css) */
+.astro[data-temporal='warp-reverse'] {
+  --fx-saturate: 1.18;
+  --fx-contrast: 1.06;
+}
+
+/* ---------- Optics ---------- */
+/* Picture dim while the HUD is up (reference: black at 0.55) */
+.astro-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-visor);
+  pointer-events: none;
+  background: rgb(var(--rgb-black));
+  opacity: 0;
+  transition: opacity var(--dur-lens) ease;
+}
+
+.astro-backdrop[data-visible] {
+  opacity: var(--dim-live);
+}
+
+/* Ambient mode (reference .amb): a blurred, screen-blended copy glowing around the frame. It sits
+   in the player's wrapper behind the opaque player (Ambient.tsx), so only the spill past the frame
+   edges is seen — the picture itself is never tinted. */
+.astro-ambient {
+  position: absolute;
+  /* The picture copy covers 106 % of the frame, drawn at a third of that and scaled ×3: the blur
+     runs on a ninth of the pixels each frame for the same look (--ambient-blur is sized for the
+     small drawing). The wrapper adds transparent padding around it (--ambient-spill) so the blur's
+     whole spill lies inside this element: no layer edge can cut it into a rectangle.
+     Blur and padding follow the player's width (--ambient-scale, written by Ambient.tsx): the glow
+     keeps the same softness relative to the picture at any player size. Computed here, not in the
+     tokens, so the var() picks up the scale set on this element. */
+  --ambient-spill: calc(var(--ambient-pad) * var(--ambient-scale, 1));
+  top: calc(50% - 106% / 6 - var(--ambient-spill));
+  left: calc(50% - 106% / 6 - var(--ambient-spill));
+  z-index: 0;
+  width: calc(106% / 3 + 2 * var(--ambient-spill));
+  height: calc(106% / 3 + 2 * var(--ambient-spill));
+  pointer-events: none;
+  filter: blur(calc(var(--ambient-blur) * var(--ambient-scale, 1))) var(--ambient-tone);
+  transform: scale(3);
+  will-change: transform; /* one stable compositor layer, whatever the HUD's layers do */
+  mix-blend-mode: screen;
+  opacity: 0;
+  transition: opacity var(--dur-ambient) ease;
+}
+
+.astro-ambient[data-active] {
+  opacity: var(--ambient-opacity);
+}
+
+/* A fullscreen stage has no outside: the opaque player covers the whole glow. Out of the render, or its
+   screen blend keeps the stage on a full-screen offscreen pass and slows the first fullscreen frame
+   (the black wait on Android phones) */
+:fullscreen > .astro-ambient {
+  display: none;
+}
+
+.astro-ambient-sample {
+  position: absolute;
+  inset: var(--ambient-spill);
+  display: block;
+  width: calc(100% - 2 * var(--ambient-spill));
+  height: calc(100% - 2 * var(--ambient-spill));
+  object-fit: cover;
+}
+
+/* Visor lens: five blur rings, sharper toward the centre, plus a cold edge tint */
+.astro-lens {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-visor);
+  pointer-events: none;
+}
+
+/* Each ring fades itself: an ancestor with opacity < 1 would be a backdrop root, so the rings
+   would blur nothing while the lens faded in and then pop in at the end */
+.astro-backdrop:not([data-visible]) ~ .astro-lens > * {
+  opacity: 0;
+  visibility: hidden;
+}
+
+/* visibility flips with the fade (visible for its whole run, both ways), so once faded out the five
+   full-frame backdrop blurs leave the render entirely — a transparent ring may still be blurred. */
+.astro-lens-ring,
+.astro-lens-tint {
+  position: absolute;
+  inset: 0;
+  transition:
+    opacity var(--dur-lens) ease,
+    visibility var(--dur-lens);
+}
+
+.astro-lens-ring[data-ring='1'] {
+  backdrop-filter: var(--blur-lens-1);
+  mask-image: radial-gradient(ellipse 62% 66% at 50% 50%, transparent 44%, var(--mask-opaque) 64%);
+}
+
+.astro-lens-ring[data-ring='2'] {
+  backdrop-filter: var(--blur-lens-2);
+  mask-image: radial-gradient(ellipse 62% 66% at 50% 50%, transparent 54%, var(--mask-opaque) 74%);
+}
+
+.astro-lens-ring[data-ring='3'] {
+  backdrop-filter: var(--blur-lens-3);
+  mask-image: radial-gradient(ellipse 62% 66% at 50% 50%, transparent 64%, var(--mask-opaque) 86%);
+}
+
+.astro-lens-ring[data-ring='4'] {
+  backdrop-filter: var(--blur-lens-4);
+  mask-image: radial-gradient(ellipse 62% 66% at 50% 50%, transparent 76%, var(--mask-opaque) 98%);
+}
+
+.astro-lens-ring[data-ring='5'] {
+  backdrop-filter: var(--blur-lens-5);
+  mask-image: radial-gradient(ellipse 62% 66% at 50% 50%, transparent 88%, var(--mask-opaque) 112%);
+}
+
+.astro-lens-tint {
+  background: radial-gradient(ellipse 62% 66% at 50% 50%, rgb(var(--rgb-lens) / 0) 62%, rgb(var(--rgb-lens) / 0.42) 110%);
+}
+
+/* Phones in fullscreen (portrait and short landscape): no visor lens, as in the Figma phone frame the
+   Mobile preview stands in for. Its five screen-sized backdrop blurs at the phone's full pixel density
+   held Chrome's first fullscreen frame back — a black screen before the video showed. */
+@container astro ((max-width: 768px) and (aspect-ratio <= 4 / 3) and (min-height: 261px)) or ((aspect-ratio > 4 / 3) and (max-height: 460px) and (min-height: 261px)) {
+  :fullscreen .astro-lens {
+    display: none;
+  }
+}
+
+/* Always on: deep corner vignette + diagonal glass reflection */
+.astro-vignette {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-visor);
+  pointer-events: none;
+  background:
+    linear-gradient(
+      115deg,
+      rgb(var(--rgb-sheen) / 0.08) 0%,
+      transparent 20%,
+      transparent 78%,
+      rgb(var(--rgb-sheen-soft) / 0.06) 90%,
+      transparent 100%
+    ),
+    radial-gradient(
+      ellipse 70% 78% at 50% 52%,
+      transparent 62%,
+      rgb(var(--rgb-vignette) / 0.5) 84%,
+      rgb(var(--rgb-black) / 0.92) 100%
+    );
+}
+
+/* ---------- HUD surface ---------- */
+.astro-controls {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-controls);
+  pointer-events: none;
+  perspective: calc(var(--vz-perspective) * var(--u));
+  perspective-origin: 50% 50%;
+  color: var(--clr-ice);
+  text-shadow: var(--text-glow);
+}
+
+/* Hidden HUD must not swallow taps: only a visible HUD is interactive (keyboard navigation keeps it visible, input.ts) */
+.astro-controls[data-visible] :is(.astro-rail-items, .astro-deck > *, .astro-timeline-slider) {
+  pointer-events: auto;
+}
+
+/* ---------- Visor entrance (reference timings) ----------
+ * Regions fly in from their edges on 3D hinges (staggered) when the HUD appears and fold
+ * away when it hides. The resting tilt of each region is set in its own stylesheet.
+ */
+.astro-controls :is(.astro-top-hud, .astro-rail, .astro-deck, .astro-timeline, .astro-timeline-overlay) {
+  transition:
+    transform var(--dur-visor-in) var(--ease-out),
+    opacity var(--dur-visor-fade-in) ease,
+    filter var(--dur-visor-blur-in) ease;
+}
+
+/*
+ * The rails and the deck hold glass (backdrop-filter). Fading or blurring those regions would make
+ * them backdrop roots: the glass would show no blur during the entrance and pop in at its end. They
+ * animate --hud-in instead, and the glass elements fade themselves with it (opacity on the element
+ * that has the backdrop-filter is fine). No animated blur filter on them either.
+ */
+@property --hud-in {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 1;
+}
+
+.astro-controls :is(.astro-rail, .astro-deck) {
+  transition:
+    transform var(--dur-visor-in) var(--ease-out),
+    --hud-in var(--dur-visor-fade-in) ease;
+}
+
+:is(.astro-rail-arc, .astro-rail-button, .astro-deck-play, .astro-deck-ring) {
+  opacity: var(--hud-in, 1);
+}
+
+.astro-controls .astro-top-hud {
+  transition-delay: var(--delay-visor-top);
+}
+
+.astro-controls .astro-rail {
+  transition-delay: var(--delay-visor-rails);
+}
+
+.astro-controls :is(.astro-timeline, .astro-timeline-overlay) {
+  transition-delay: var(--delay-visor-timeline);
+}
+
+.astro-controls .astro-deck {
+  transition-delay: var(--delay-visor-deck);
+}
+
+.astro-controls:not([data-visible]) :is(.astro-top-hud, .astro-timeline, .astro-timeline-overlay) {
+  opacity: 0;
+  filter: var(--blur-visor-hide);
+  transition-duration: var(--dur-visor-out), var(--dur-visor-fade-out), var(--dur-visor-fade-out);
+  transition-delay: 0s;
+}
+
+.astro-controls:not([data-visible]) :is(.astro-rail, .astro-deck) {
+  --hud-in: 0;
+  transition-duration: var(--dur-visor-out), var(--dur-visor-fade-out);
+  transition-delay: 0s;
+}
+
+.astro-controls:not([data-visible]) .astro-top-hud {
+  transform: translateY(calc(var(--vz-hide-top) * var(--u) * -1)) rotateX(calc(var(--vz-hide-tilt) * -1));
+}
+
+.astro-controls:not([data-visible]) .astro-rail[data-side='left'] {
+  transform: translateX(calc(var(--vz-hide-side) * var(--u) * -1)) rotateY(var(--vz-hide-tilt));
+}
+
+.astro-controls:not([data-visible]) .astro-rail[data-side='right'] {
+  transform: translateX(calc(var(--vz-hide-side) * var(--u))) rotateY(calc(var(--vz-hide-tilt) * -1));
+}
+
+.astro-controls:not([data-visible]) .astro-timeline {
+  transform: translateY(calc(var(--vz-hide-bottom) * var(--u))) rotateX(var(--vz-hide-tilt));
+}
+
+.astro-controls:not([data-visible]) .astro-deck {
+  transform: scale(var(--vz-hide-deck));
+}
+
+/* The end screen takes the centre: the deck steps back (reference .end-on). The transcript drops
+   the deck under itself instead (CenterDeck.css). */
+.astro:has(.astro-up-next[data-open]) .astro-controls .astro-deck {
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(0.9);
+  transition:
+    opacity 0.2s ease,
+    transform 0.3s ease;
+  transition-delay: 0s;
+}
+
+/* The visible HUD gives the deck's children pointer-events back (above), so the faded deck would
+   still sit over the cards and take their hover: switch them off too. */
+.astro:has(.astro-up-next[data-open]) .astro-controls .astro-deck > * {
+  pointer-events: none;
+}
+
+/* Landscape phones: short, wide players keep the desktop visor (portrait players get their own visor below) at the
+   1000px player's scale, sized from the height (0.78 on a 390-tall screen) but never wider than the
+   width allows, and pulled in to the short frame: title and connection near the top, rails closer to
+   the edges, a wider timeline near the bottom. The same query in Timeline.css and Subtitles.css
+   fixes the two pieces placed in width-based artboard units. :where() lets an element's own --u
+   (compact popups) win. "Wide" is past 4 : 3 — the portrait frame (402 × 310) is landscape too. */
+@container astro (aspect-ratio > 4 / 3) and (max-height: 460px) and (min-height: 261px) {
+  :where(.astro > *) {
+    --u: min(100cqb / var(--vz-phone-h), 100cqi / var(--vz-phone-w));
+    --vz-top: var(--vz-phone-top);
+    --vz-net-top: var(--vz-phone-net-top);
+    --vz-net-left: var(--vz-phone-net-left);
+    --vz-rail-inset: var(--vz-phone-rail-inset);
+    --vz-timeline-w: var(--vz-phone-timeline-w);
+    --vz-timeline-bottom: var(--vz-phone-timeline-bottom);
+    --vz-trx-top: var(--vz-phone-trx-top);
+    /* The picture is the whole player here: the portrait overlays (below) hang from its top and their
+       sheets end --vz-phone-sheet-foot above the timeline (--sheet-end, from the player's top) */
+    --pic-half: 50cqb;
+    --pic-y: 50cqb;
+    --pic-top: 0px;
+    --sheet-top: 0px;
+    --sheet-end: calc(100cqb - var(--tl-top) - var(--vz-phone-sheet-foot) * var(--u));
+  }
+}
+
+/* Portrait players (Figma "HUD / Hover", 402 × 310; the dock is for tiny embeds only): phones upright,
+   the page's inline card and the mobile preview's phone — any player up to 768 wide and no wider than
+   4 : 3. Three bands centred as one block: the connection strip, the 16:9 picture and the timeline
+   bar. --u fits the 514.56 × 396.8-unit frame into the player (tokens.css, --vz-portrait-*) and the
+   visor is flat: rails, deck and title on the picture. Everything is placed from the picture — its
+   centre --pic-y (from the top) and half height --pic-half — so a taller player only adds room above
+   and below. :where() lets an element's own --u (compact popups) win. */
+@container astro (max-width: 768px) and (aspect-ratio <= 4 / 3) and (min-height: 261px) {
+  :where(.astro > *) {
+    --u: min(100cqi / var(--vz-portrait-w), 100cqb / var(--vz-portrait-h), var(--vz-portrait-u-max));
+    --pic-half: calc(100cqi / (var(--ratio-player)) / 2);
+    --pic-y: calc(50cqb - var(--vz-portrait-pic-shift) * var(--u));
+    --pic-top: calc(var(--pic-y) - var(--pic-half));
+    /* Overlay sheets (Panels.css, Transcript.css) hang from the strip's top: their "‹ TITLE" header lies
+       in the strip, level with the connection readout */
+    --sheet-top: calc(var(--pic-top) - var(--vz-portrait-strip) * var(--u));
+    --vz-top-tilt: 0deg;
+    --vz-rail-inset: var(--vz-portrait-rail-inset);
+    --vz-rail-h: var(--vz-portrait-rail-h);
+    --vz-rail-gap: var(--vz-portrait-rail-gap);
+    --vz-rail-arc-gap: var(--vz-portrait-arc-gap);
+    --vz-rail-tilt: 0deg;
+    --vz-arc-w: var(--vz-portrait-arc-w);
+    --vz-arc-off-1: var(--vz-portrait-arc-off-1);
+    --vz-arc-off-2: var(--vz-portrait-arc-off-2);
+    --vz-arc-off-3: var(--vz-portrait-arc-off-3);
+    --vz-arc-off-4: var(--vz-portrait-arc-off-4);
+    --vz-btn: var(--vz-portrait-btn);
+    --vz-icon: var(--vz-portrait-icon);
+    --vz-orb: var(--vz-portrait-orb);
+    --vz-pill: var(--vz-portrait-pill);
+    --vz-pill-offset: var(--vz-portrait-pill-offset);
+    --vz-pill-text: var(--vz-portrait-pill-text);
+    --vz-play-icon: var(--vz-portrait-play-icon);
+    --vz-timeline-tilt: 0deg;
+    --vz-timeline-gap: var(--vz-portrait-timeline-gap);
+    --vz-time: var(--vz-portrait-time);
+    --vz-time-leading: var(--vz-portrait-time-leading);
+    --vz-head-w: var(--vz-portrait-head-w);
+    --vz-head-h: var(--vz-portrait-head-h);
+  }
+
+  /* The picture sits in its band, not in the middle of the player (the reverse surface matches it,
+     ReverseSurface.css). Fill framing covers the whole player as before. The picture is full width
+     here, so its centre goes on --pic-y by its own shape: a scope picture (--ratio-media, config.ts
+     `aspect`) is centred in the 16:9 band; a 16:9 one fills it (top = --pic-top). */
+  .astro:not([data-framing='fill']) > :is(video, .astro-reverse-surface) {
+    /* The ratio in parentheses: --ratio-player is `16 / 9`, and unwrapped it divided by 16 then by 9 */
+    --media-object-position: 50% calc(var(--pic-y) - 100cqi / (var(--ratio-media, var(--ratio-player))) / 2);
+  }
+}
+
+/* Phone players — portrait (above) and short landscape (landscape phones keep their visor, but its
+   overlays open the portrait way: Panels.css, Transcript.css, Rail.css). The deck and the title give
+   the picture to an open panel, the transcript or the volume readout; --hud-in fades the deck's glass
+   without making it a backdrop root. They fade at once (not on the visor's delayed entrance fade),
+   crossing with the overlay fading in (Transcript.css: --delay-trx-open); coming back keeps the
+   entrance timing. Only the fade transitions while they're cleared: a HUD hide meanwhile moves them
+   unseen. */
+@container astro ((max-width: 768px) and (aspect-ratio <= 4 / 3) and (min-height: 261px)) or ((aspect-ratio > 4 / 3) and (max-height: 460px) and (min-height: 261px)) {
+  .astro:has(
+      .astro-hud-popup[data-open]:not([data-ending-style]),
+      .astro-transcript[data-open],
+      [data-flash] > .astro-rail-flyout,
+      [data-magnet='active'] > .astro-rail-flyout,
+      .astro-rail-button:focus-visible ~ .astro-rail-flyout,
+      .astro-rail-flyout :focus-visible,
+      .astro-volume-slider[data-dragging]
+    )
+    .astro-controls
+    .astro-deck {
+    --hud-in: 0;
+    transition: --hud-in var(--dur-hud-yield) ease;
+  }
+
+  .astro:has(
+      .astro-hud-popup[data-open]:not([data-ending-style]),
+      .astro-transcript[data-open],
+      [data-flash] > .astro-rail-flyout,
+      [data-magnet='active'] > .astro-rail-flyout,
+      .astro-rail-button:focus-visible ~ .astro-rail-flyout,
+      .astro-rail-flyout :focus-visible,
+      .astro-volume-slider[data-dragging]
+    )
+    .astro-controls
+    .astro-deck
+    > * {
+    pointer-events: none;
+  }
+
+  .astro:has(
+      .astro-hud-popup[data-open]:not([data-ending-style]),
+      .astro-transcript[data-open],
+      [data-flash] > .astro-rail-flyout,
+      [data-magnet='active'] > .astro-rail-flyout,
+      .astro-rail-button:focus-visible ~ .astro-rail-flyout,
+      .astro-rail-flyout :focus-visible,
+      .astro-volume-slider[data-dragging]
+    )
+    .astro-controls
+    .astro-top-hud {
+    opacity: 0;
+    transition: opacity var(--dur-hud-yield) ease;
+  }
+}
+
+/* Tiny embeds have no room under the transcript: the deck fades out there */
+@container astro (max-height: 260px) {
+  .astro:has(.astro-transcript[data-open]) .astro-controls .astro-deck {
+    opacity: 0;
+    transition: opacity 0.2s ease;
+  }
+
+  .astro:has(.astro-transcript[data-open]) .astro-controls .astro-deck > * {
+    pointer-events: none;
+  }
+}
+
+/* Buffering or offline: the orb and its loader stay in view even with the HUD down */
+.astro-controls:not([data-visible]) .astro-deck:has(.astro-deck-loader[data-visible]) {
+  --hud-in: 1;
+  transform: none;
+}
+
+/* ---------- Error (reference panel glass) ---------- */
+.astro-error {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-popup);
+  display: grid;
+  gap: calc(10 * var(--u));
+  place-content: center;
+  justify-items: center;
+  padding: var(--space-lg);
+  text-align: center;
+  color: var(--clr-ice);
+  text-shadow: var(--text-glow);
+  background: var(--surface-scrim);
+  backdrop-filter: var(--blur-panel);
+}
+
+.astro-error:not([data-open]) {
+  display: none;
+}
+
+.astro-error-code {
+  margin: 0;
+  font-size: max(calc(var(--vz-head-text) * var(--u)), var(--text-2xs));
+  font-weight: var(--weight-hud);
+  letter-spacing: var(--tracking-title);
+  text-transform: uppercase;
+  color: var(--clr-danger);
+}
+
+.astro-error-title {
+  margin: 0;
+  font-size: max(calc(22 * var(--u)), var(--text-md));
+  font-weight: var(--weight-hud);
+}
+
+.astro-error-description {
+  margin: 0;
+  max-width: 28rem;
+  font-size: max(calc(var(--vz-row-text) * var(--u)), var(--text-sm));
+  color: var(--clr-value);
+}
+
+.astro-error-close {
+  min-height: var(--size-touch);
+  padding: 0 var(--space-lg);
+  font-family: var(--font-display);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-hud);
+  letter-spacing: var(--tracking-tag);
+  text-transform: uppercase;
+  color: var(--clr-white);
+  background: var(--glass-orb);
+  border: 0;
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-orb);
+  backdrop-filter: var(--blur-orb);
+}
+
+.astro-error-close:focus-visible {
+  outline: var(--focus-outline);
+  outline-offset: var(--focus-offset);
+}
+
+@media (prefers-contrast: more) {
+  .astro {
+    --glass-panel: linear-gradient(180deg, rgb(var(--rgb-glass-deep) / 0.92), rgb(var(--rgb-shade) / 0.96));
+    --glass-tip: rgb(var(--rgb-shade) / 0.92);
+    --dim-live: 0.65;
+  }
+}
+
+/* Backdrop blur is the expensive, see-through part of the lens */
+@media (prefers-reduced-transparency: reduce) {
+  .astro {
+    --glass-panel: linear-gradient(180deg, rgb(var(--rgb-glass-deep) / 0.92), rgb(var(--rgb-shade) / 0.96));
+    --glass-tip: rgb(var(--rgb-shade) / 0.92);
+  }
+
+  .astro-lens-ring {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .astro > video,
+  .astro-ambient {
+    transition: none;
+  }
+
+  .astro[data-temporal='warp-forward'] video {
+    scale: 1;
+  }
+
+  /* Keep the show / hide fade, drop the 3D flight and blur */
+  .astro-controls :is(.astro-top-hud, .astro-rail, .astro-deck, .astro-timeline, .astro-timeline-overlay),
+  .astro-controls:not([data-visible]) :is(.astro-top-hud, .astro-timeline, .astro-timeline-overlay) {
+    filter: none;
+    transition: opacity 0.3s ease;
+  }
+
+  .astro-controls :is(.astro-rail, .astro-deck),
+  .astro-controls:not([data-visible]) :is(.astro-rail, .astro-deck) {
+    transition: --hud-in 0.3s ease;
+  }
+
+  .astro-controls:not([data-visible]) .astro-rail[data-side='left'] {
+    transform: rotateY(var(--vz-rail-tilt));
+  }
+
+  .astro-controls:not([data-visible]) .astro-rail[data-side='right'] {
+    transform: rotateY(calc(var(--vz-rail-tilt) * -1));
+  }
+
+  .astro-controls:not([data-visible]) .astro-top-hud {
+    transform: rotateX(var(--vz-top-tilt));
+  }
+
+  .astro-controls:not([data-visible]) .astro-timeline {
+    transform: rotateX(var(--vz-timeline-tilt));
+  }
+
+  .astro-controls:not([data-visible]) .astro-deck {
+    transform: none;
+  }
+
+  /* End screen: the deck fades out without stepping back */
+  .astro:has(.astro-up-next[data-open]) .astro-controls .astro-deck {
+    transform: none;
+    transition-property: opacity;
+  }
+}

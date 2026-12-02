@@ -1,0 +1,920 @@
+/*
+ * ASTRO design tokens — single source of truth.
+ * Every color, size, radius, shadow and motion value used by the
+ * skin lives here. Components reference these via var(--…) only.
+ *
+ * The player HUD reproduces the Visor HUD reference (a 1280 × 720 artboard). Its geometry
+ * is kept as artboard numbers (--vz-*) and turned into lengths with the skin's fluid unit
+ * `--u` (1/1280 of the player width): calc(var(--vz-btn) * var(--u)).
+ *
+ * Scoped to the package's roots, never :root, so a host page's own variables are left alone:
+ * .astro-player (the player's place: stage, mini dock, fullscreen screen) and .astro (the player
+ * itself). A token built from another (rgb(var(--rgb-cyan) / 0.3))
+ * resolves where it is declared, so declaring the block on .astro too lets the player's colour theme
+ * (data-theme, end of file) reach every derived accent token.
+ */
+.astro-player,
+.astro {
+  /* ---------- Color channels (for alpha variants: rgb(var(--rgb-cyan) / 0.3)) ---------- */
+  --rgb-cyan: 127 233 255;        /* Visor accent  #7FE9FF */
+  --rgb-glow: 92 225 255;         /* Visor glow    #5CE1FF */
+  --rgb-cyan-bright: 191 244 255; /* Visor second  #BFF4FF */
+  --rgb-cyan-deep: 47 184 224;
+  --rgb-ice: 230 251 255;         /* Visor text    #E6FBFF */
+  --rgb-line: 140 230 255;
+  --rgb-glass-tint: 120 210 255;  /* icon hover fill */
+  --rgb-glass-hi: 160 235 255;    /* glass top, row hover / selected */
+  --rgb-glass-panel: 140 220 255; /* panel top */
+  --rgb-glass-low: 20 60 90;      /* orb bottom */
+  --rgb-glass-deep: 10 40 60;     /* panel bottom */
+  --rgb-sheen: 200 240 255;
+  --rgb-sheen-soft: 160 230 255;
+  --rgb-lens: 6 18 30;            /* visor edge tint */
+  --rgb-vignette: 4 10 20;
+  --rgb-scrim: 0 8 16;            /* volume readout backdrop */
+  --rgb-white: 255 255 255;
+  --rgb-black: 0 0 0;
+  --rgb-shade: 2 7 12;
+  /* Opaque stop for mask-image gradients */
+  --mask-opaque: #000;
+
+  /* ---------- Color: space ---------- */
+  --clr-void: #03060b;
+  --clr-stage: #0b0f1a;           /* player background behind the picture */
+  --clr-preview-bg: #05080d;
+
+  /* ---------- Color: signal (cyan / ice) ---------- */
+  --clr-cyan: #7fe9ff;
+  --clr-glow: #5ce1ff;
+  --clr-cyan-bright: #bff4ff;
+  --clr-value: #a9e6f5;           /* settings values */
+  --clr-cyan-a18: rgb(var(--rgb-cyan) / 0.18);
+  --clr-white: #fff;
+  --clr-ice: #e6fbff;
+  --clr-ice-a60: rgb(var(--rgb-ice) / 0.6);
+  --clr-ice-a45: rgb(var(--rgb-ice) / 0.45);
+  --clr-ice-a35: rgb(var(--rgb-ice) / 0.35);
+  --clr-ice-a22: rgb(var(--rgb-ice) / 0.22);
+  --clr-ice-a18: rgb(var(--rgb-ice) / 0.18);
+  --clr-text: #e6fbff;
+
+  --clr-danger: #ff7a8a;
+
+  /* ---------- Surfaces ---------- */
+  --surface-scrim: rgb(2 6 11 / 0.72);
+  --surface-line: rgb(var(--rgb-line) / 0.26);
+
+  /* ---------- Visor glass recipes (reference values) ---------- */
+  --glass-orb: linear-gradient(180deg, rgb(var(--rgb-glass-hi) / 0.18), rgb(var(--rgb-glass-low) / 0.12));
+  --glass-panel: linear-gradient(180deg, rgb(var(--rgb-glass-panel) / 0.16), rgb(var(--rgb-glass-deep) / 0.26));
+  --glass-tip: linear-gradient(180deg, rgb(var(--rgb-glass-panel) / 0.2), rgb(var(--rgb-glass-deep) / 0.35));
+  --glass-hover: rgb(var(--rgb-glass-tint) / 0.16);
+  --glass-row-hover: rgb(var(--rgb-glass-hi) / 0.14);
+  --glass-row-selected: rgb(var(--rgb-glass-hi) / 0.18);
+  --glint-rest: rgb(var(--rgb-white) / 0.2);
+  --glint-on: rgb(var(--rgb-white) / 0.42);
+  --glint-icon: rgb(var(--rgb-white) / 0.35);
+  --blur-orb: blur(10px) saturate(1.7);
+  --blur-icon: blur(10px) saturate(1.6);
+  --blur-tip: blur(14px) saturate(1.6);
+  --blur-panel: blur(18px) saturate(1.6);
+  --dim-live: 0.55;               /* picture dim while the HUD is up */
+
+  /* ---------- Typography ---------- */
+  --font-display: 'Chakra Petch', 'Segoe UI', system-ui, sans-serif;
+  --font-body: 'Chakra Petch', 'Segoe UI', system-ui, sans-serif;
+  --font-label: 'Space Grotesk', 'Segoe UI', system-ui, sans-serif;  /* mini player labels */
+  --text-3xs: 0.625rem;
+  --text-2xs: 0.6875rem;
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.25rem;
+  /* 76px desktop; 46px from 400 to 768px (phone frame), meeting 6vw at 768 so there is no jump */
+  --tracking-wide: 0.12em;
+  --tracking-tag: 0.1em;          /* Visor .tag */
+  --tracking-title: 0.24em;       /* chapter title */
+  --tracking-head: 0.2em;         /* panel headings */
+  --tracking-osd: 0.32em;
+  --tracking-mono: -0.01em;
+  --tracking-display: -0.02em;    /* large readouts and transcript lines (portrait player) */
+  --tracking-caption: 0.16em;     /* small caps captions: row values, connection label (portrait player) */
+  --weight-hud: 500;
+
+  /* ---------- Spacing ---------- */
+  --space-lg: 1.5rem;
+
+  /* ---------- Radius ---------- */
+  --radius-xs: 0.25rem;
+  --radius-sm: 0.5rem;
+  --radius-pill: 999rem;
+  --radius-player: 0.8789rem;     /* the player's default corners (.astro-player) */
+
+  /* ---------- Player box (.astro-player defaults; a host class can override them) ---------- */
+  --ratio-player: 16 / 9;
+  --clr-player-bg: var(--clr-void);
+
+  /* ---------- Control sizes (dock layouts / floors) ---------- */
+  --size-touch: 2.75rem;          /* 44px minimum touch target */
+  --size-target-min: 1.5rem;      /* WCAG 2.5.8 floor */
+
+  /* ---------- Shadows & glow (reference values) ---------- */
+  --shadow-panel: 0 18px 50px rgb(var(--rgb-black) / 0.45), inset 0 -14px 30px rgb(var(--rgb-glow) / 0.12);
+  --shadow-orb: inset 0 -10px 18px rgb(var(--rgb-glow) / 0.16), 0 10px 26px rgb(var(--rgb-black) / 0.35);
+  --shadow-icon-hover: 0 8px 22px rgb(var(--rgb-black) / 0.3);
+  --shadow-tip: 0 10px 28px rgb(var(--rgb-black) / 0.45);
+  --shadow-preview: 0 0 0 1px rgb(var(--rgb-cyan) / 0.75), 0 0 10px rgb(var(--rgb-glow) / 0.55),
+    0 0 22px rgb(var(--rgb-glow) / 0.2), 0 14px 40px rgb(var(--rgb-black) / 0.55);
+  --shadow-fill: 0 0 10px rgb(var(--rgb-glow) / 0.9);
+  --shadow-knob: 0 0 12px rgb(var(--rgb-glow) / 0.9);
+  --shadow-head: 0 0 12px var(--clr-white);
+  --text-glow: 0 0 6px rgb(var(--rgb-glow) / 0.75), 0 1px 2px rgb(var(--rgb-black) / 0.6);
+  /* Tight dark halo for small HUD text that sits straight on the picture (WCAG 1.4.3 on bright frames) */
+  --text-halo: 0 0 0.1em rgb(var(--rgb-shade) / 0.9), 0 0 0.25em rgb(var(--rgb-shade) / 0.65);
+  /* Dark under-stroke for the timeline track, so track and played fill read on bright frames (WCAG 1.4.11) */
+  --track-halo: rgb(var(--rgb-shade) / 0.8);
+  /* Unplayed track: light enough to stand out on its dark under-stroke (≥ 3:1), dark enough for the
+     cyan played fill to stay ≥ 3:1 from it (measured on rendered pixels). Buffer is laid over the base. */
+  --track-base: rgb(var(--rgb-ice) / 0.66);
+  --track-buffer: rgb(var(--rgb-ice) / 0.1);
+  --icon-glow: drop-shadow(0 0 4px rgb(var(--rgb-glow) / 0.9));
+  --play-glow: drop-shadow(0 0 5px var(--clr-glow));
+  --arc-glow: drop-shadow(0 0 4px rgb(var(--rgb-glow) / 0.8));
+  --osd-glow: drop-shadow(0 0 5px rgb(var(--rgb-glow) / 0.85));
+  --fill-glow: drop-shadow(0 0 5px var(--clr-glow));
+
+  /* ---------- Focus (reference: 1.5px white ring, 3px offset) ---------- */
+  --focus-outline: 1.5px solid var(--clr-white);
+  --focus-offset: 3px;
+  --focus-offset-ring: 6px;       /* clears a theme swatch's selected ring */
+  --focus-player: 2px solid rgb(var(--rgb-cyan) / 0.6);
+
+  /* ---------- Motion ---------- */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-fast: 140ms;
+  --dur-base: 240ms;
+  --dur-slow: 480ms;
+
+  /* Visor HUD motion (reference timings) */
+  --ease-spring: cubic-bezier(0.34, 1.9, 0.5, 1);      /* magnet release */
+  --ease-magnet: cubic-bezier(0.3, 0.7, 0.4, 1);       /* magnet follow, icon draw */
+  --ease-glide: cubic-bezier(0.2, 0.9, 0.25, 1.1);     /* arc mark, track bump */
+  --ease-label: cubic-bezier(0.2, 0.9, 0.25, 1.12);    /* label flip in */
+  --ease-tip: cubic-bezier(0.2, 0.9, 0.25, 1.2);
+  --ease-preview: cubic-bezier(0.2, 0.8, 0.3, 1.04);
+  --ease-in-quick: cubic-bezier(0.5, 0, 0.75, 0);      /* exits */
+  --ease-panel-close: cubic-bezier(0.45, 0, 0.35, 1); /* a panel swinging shut: even, the whole swing visible */
+  --ease-loop: cubic-bezier(0.55, 0, 0.25, 1);
+  --ease-draw: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-pip: cubic-bezier(0.2, 0.8, 0.25, 1);         /* PiP icon: mini window flying to its corner */
+  --dur-magnet-follow: 160ms;
+  --dur-magnet-release: 750ms;
+  --dur-label-in: 550ms;
+  --dur-label-out: 300ms;
+  --dur-panel-in: 600ms;          /* desktop panels: the swing, both ways */
+  --dur-panel-fade: 350ms;        /* desktop panels: fade in at the start of the open */
+  --dur-panel-close: 420ms;       /* desktop panels: the fold back to the rail */
+  --dur-panel-fade-out: 300ms;    /* desktop panels: fade over the close's second part */
+  --dur-panel-out: 350ms;         /* portrait panel sheets sinking away */
+  --dur-panel-glyph-lead: 450ms;  /* settings row glyphs wait this long for the panel to fade in (icons.css) */
+  --dur-panel-glyph-step: 70ms;   /* …then each row's glyph starts this much after the row above */
+  --dur-arc: 550ms;
+  --dur-bump: 300ms;
+  --dur-preview: 400ms;
+  --dur-visor-in: 850ms;
+  --dur-visor-out: 450ms;
+  --dur-visor-fade-in: 550ms;
+  --dur-visor-blur-in: 500ms;
+  --dur-visor-fade-out: 300ms;
+  --dur-hud-yield: 400ms; /* portrait: deck and title fading as an overlay fades in over them … */
+  --delay-trx-open: 100ms; /* … the transcript starting just after they do */
+  --dur-lens: 600ms;
+  --dur-osd: 600ms;
+  --dur-osd-fade: 400ms;
+  --delay-visor-top: 40ms;
+  --delay-visor-rails: 100ms;
+  --delay-visor-timeline: 140ms;
+  --delay-visor-deck: 200ms;
+
+  /* ---------- Visor HUD geometry (artboard px on 1280 × 720 — multiply by --u) ---------- */
+  --vz-artboard: 1280;
+  --vz-artboard-h: 720;
+  --vz-perspective: 900;
+  --vz-top: 92;                   /* chapter title + segments */
+  --vz-top-w: 420;
+  --vz-top-gap: 8;
+  --vz-top-tilt: -30deg;
+  --vz-rail-inset: 70;            /* rails */
+  --vz-rail-h: 300;
+  --vz-rail-gap: 14;
+  --vz-rail-tilt: 42deg;
+  --vz-arc-w: 20;
+  --vz-rail-arc-gap: 14;           /* arc → buttons */
+  --vz-arc-off-1: -25.66;          /* dash offsets on the 300-unit arc, one per control (Rail.css) */
+  --vz-arc-off-2: -92.55;
+  --vz-arc-off-3: -159.45;
+  --vz-arc-off-4: -226.34;
+  --vz-btn: 52;
+  --vz-icon: 27;
+  --vz-zone: 18;                  /* hover zone padding around a control */
+  --vz-label: 15;
+  --vz-label-gap: 2;
+  --vz-label-perspective: 500;
+  --vz-vol-w: 150;                /* inline volume slider */
+  --vz-vol-h: 30;
+  --vz-vol-track: 8;
+  --vz-vol-knob: 18;
+  --vz-flyout-gap: 10;
+  --vz-orb: 84;                   /* centre deck */
+  --vz-pill: 60;
+  --vz-pill-offset: 120;          /* pill centre to orb centre (reference: pills at ±68 of the 200 deck) */
+  --vz-pill-text: 16;
+  --vz-play-icon: 28;
+  --vz-timeline-w: 760;           /* timeline */
+  --vz-timeline-bottom: 46;
+  --vz-timeline-tilt: 46deg;
+  --vz-timeline-gap: 8;
+  --vz-time-leading: 1.5;         /* timecode line box (inherited body line-height): part of the timeline's height */
+  --vz-time: 20;
+  --vz-seek-h: 18;
+  --vz-seek-pad: 10;
+  --vz-tick-h: 6;
+  --vz-tick-step: 14;
+  --vz-head-w: 4;
+  --vz-head-h: 20;
+  --vz-marker-w: 2;
+  --vz-marker-h: 12;
+  --vz-hover-h: 16;
+  --vz-preview-w: 200;            /* preview */
+  --vz-preview-h: 112;
+  --vz-preview-lift: 14;
+  --vz-preview-edge: 12;
+  --vz-preview-text: 14;
+  --vz-preview-chap: 11;
+  --vz-tip-text: 14;              /* chapter pill */
+  --vz-panel-w: 248;              /* settings / quality panels */
+  --vz-panel-pad: 10;
+  --vz-panel-side: 82;            /* right-rail panels: anchor → panel gap (the turned rail's anchor sits off the drawn button) */
+  --vz-side-panel-side: 9;        /* left-rail panels: the same, smaller (the left rail turns the other way) */
+  --vz-panel-pad-x: 15;           /* sides: room for the hovered row's lift */
+  --vz-panel-r: 22;
+  --vz-row-h: 46;
+  --vz-row-r: 14;
+  --vz-row-text: 16;
+  --vz-value-text: 14;
+  --vz-head-text: 13;
+  --vz-x-btn: 36;
+  --vz-x-r: 12;
+  --vz-row-icon: 18;
+  --vz-osd-left: 80;              /* volume readout */
+  --vz-osd-h: 300;
+  --vz-osd-arc-w: 40;
+  --vz-osd-gap: 22;
+  --vz-osd-num: 104;
+  --vz-osd-label: 14;
+  --vz-osd-min-w: 160;
+  --vz-osd-tilt: 24deg;
+  --vz-hide-top: 70;              /* hidden HUD offsets */
+  --vz-hide-side: 110;
+  --vz-hide-bottom: 90;
+  --vz-hide-tilt: 100deg;
+  --vz-hide-deck: 0.82;
+  --vz-hide-osd: 120;
+  --vz-hide-osd-tilt: 80deg;
+  --vz-label-flip: 90deg;
+  --vz-panel-flip: 80deg;
+  --vz-panel-shift: 30;
+  --vz-panel-fold: 45deg;         /* closing: a shorter fold than the opening's swing */
+  --vz-panel-fold-shift: 12;
+  --vz-preview-flip: 38deg;
+  --vz-magnet-rail: 9.8;          /* lean reach: magnet × 0.7 × 2 */
+  --vz-magnet-pill: 14;
+  --vz-magnet-orb: 11.2;
+  --vz-parallax: 7;
+  --blur-visor-hide: blur(6px);
+  --blur-lens-1: blur(2px);
+  --blur-lens-2: blur(5px);
+  --blur-lens-3: blur(10px);
+  --blur-lens-4: blur(20px);
+  --blur-lens-5: blur(38px) saturate(1.2);
+
+  /* Rotate button: a deck-style orb centred on the phone's bottom edge. The phone is fitted that much
+     shorter, so the half that hangs below it stays inside the player area. */
+  --z-video: 0;
+  --z-visor: 1;       /* dim, lens, vignette: over the picture, under the temporal fields */
+  --z-effects: 2;
+  --z-overlay: 3;     /* transcript, end screen: over the picture, under the HUD */
+  --z-controls: 4;
+  --z-osd: 5;
+  /* Inside the HUD layer */
+  --z-hud-subtitles: 1; /* draggable plate: above the rails so it can always be grabbed */
+  --z-hud-preview: 2;   /* seek preview + chapter pill above the plate */
+  --z-popup: 8;
+
+  /* =====================================================================
+   * Visor HUD — third reference revision (ambient, freeze, transcript,
+   * up next, loader, connection, subtitles, settings toggles)
+   * ===================================================================== */
+
+  /* Channels */
+  --rgb-pink: 255 140 198;        /* open transcript X  #FF8CC6 */
+  --rgb-pink-glass: 255 120 190;
+  --rgb-alert: 255 111 163;       /* offline loader     #FF6FA3 */
+  --rgb-alert-soft: 255 156 194;  /*                    #FF9CC2 */
+  --rgb-alert-glow: 255 92 150;   /*                    #FF5C96 */
+  --rgb-alert-text: 255 179 206;  /*                    #FFB3CE */
+  --rgb-alert-dot: 255 208 225;   /*                    #FFD0E1 */
+  --rgb-alert-deep: 60 10 30;
+  --rgb-amber: 255 194 77;        /* weak connection    #FFC24D */
+  --rgb-amber-text: 255 213 138;  /*                    #FFD58A */
+  --rgb-mint: 92 242 196;         /* back online        #5CF2C4 */
+  --rgb-mint-text: 156 255 217;   /*                    #9CFFD9 */
+  --rgb-violet: 123 140 255;      /* orb glow           #7B8CFF */
+  --rgb-orchid: 192 132 252;      /*                    #C084FC */
+  --rgb-night: 2 8 14;            /* overlay backdrops (transcript, up next) */
+  --rgb-sub-glass: 10 30 45;      /* draggable subtitle plate */
+  --freeze-wash: rgb(var(--rgb-black) / 0.32); /* paused overlay: black, not tinted */
+  --rgb-frost-edge: 160 240 255;
+  --rgb-frost-flash: 200 245 255;
+  --rgb-frost-hex: 180 238 255;
+  --rgb-frost-band: 170 230 255;
+  --rgb-frost-line: 190 245 255;
+  --rgb-frost-core: 225 250 255;
+  --rgb-frost-glow: 150 235 255;
+
+  /* Colours */
+  --clr-pink: rgb(var(--rgb-pink));
+  --clr-alert: rgb(var(--rgb-alert));
+  --clr-alert-soft: rgb(var(--rgb-alert-soft));
+  --clr-alert-glow: rgb(var(--rgb-alert-glow));
+  --clr-alert-text: rgb(var(--rgb-alert-text));
+  --clr-alert-dot: rgb(var(--rgb-alert-dot));
+  --clr-amber: rgb(var(--rgb-amber));
+  --clr-amber-text: rgb(var(--rgb-amber-text));
+  --clr-mint: rgb(var(--rgb-mint));
+  --clr-mint-text: rgb(var(--rgb-mint-text));
+  --clr-violet: rgb(var(--rgb-violet));
+  --clr-orchid: rgb(var(--rgb-orchid));
+  --clr-group-range: #8fc7d6;     /* transcript chapter range, up-next meta */
+  --clr-segment: #9fd3e2;         /* segmented control, idle */
+  --clr-knob: #cfeff7;            /* switch knob, off */
+  --clr-card: #06121c;            /* up-next thumbnail backdrop */
+
+  /* Glass recipes */
+  --glass-switch-on: rgb(var(--rgb-cyan) / 0.5);
+  --glass-segment: rgb(var(--rgb-ice) / 0.07);
+  --glass-segment-thumb: rgb(var(--rgb-glass-hi) / 0.2);
+  --glass-row-glide: rgb(var(--rgb-glass-hi) / 0.17);   /* sliding row highlight */
+  --glass-pill: linear-gradient(180deg, rgb(var(--rgb-glass-hi) / 0.2), rgb(var(--rgb-glass-low) / 0.2));
+  --glass-toast: linear-gradient(180deg, rgb(var(--rgb-glass-panel) / 0.2), rgb(var(--rgb-glass-deep) / 0.38));
+  --glass-toast-alert: linear-gradient(180deg, rgb(var(--rgb-pink-glass) / 0.22), rgb(var(--rgb-alert-deep) / 0.42));
+  --blur-overlay: blur(24px) saturate(1.2);
+  --blur-pill: blur(10px);
+  --blur-toast: blur(14px) saturate(1.4);
+  --blur-sub: blur(8px);
+  --blur-net: blur(8px);
+  /* The glow is tuned on a player --ambient-ref-width px wide; blur radius and pad scale with the
+     player's width from there (--ambient-scale, Ambient.tsx), so it looks the same at any size */
+  --ambient-ref-width: 1000;
+  --ambient-blur: 12.5px; /* on the 1/3-size glow (≈ 38px on screen at the reference width) */
+  --ambient-tone: saturate(1.9) brightness(1.25);
+  --ambient-pad: 2.75rem; /* room for that blur's whole spill (≈ 3.5σ) inside the glow element */
+  --ambient-opacity: 0.35; /* glow strength: its screen-blended light scales linearly with this */
+  --blur-orb-glow: blur(16px);
+  --blur-band: blur(4px) brightness(1.5) saturate(0.6);
+
+  /* Shadows & glows */
+  --shadow-row-glide: inset 0 1px 0 rgb(var(--rgb-frost-flash) / 0.22), 0 0 16px rgb(var(--rgb-glow) / 0.18),
+    0 10px 22px rgb(var(--rgb-black) / 0.35);
+  --shadow-segment-thumb: inset 0 1px 0 rgb(var(--rgb-frost-flash) / 0.28), 0 0 14px rgb(var(--rgb-glow) / 0.22);
+  --shadow-switch-on: inset 0 0 0 1px rgb(var(--rgb-frost-edge) / 0.5), 0 0 12px rgb(var(--rgb-glow) / 0.45);
+  /* Off-state edge (was ice at 0.18, 1.02:1 on the panel): a light inner ring with a dark outer
+     hairline, so the switch outline holds ≥ 3:1 over bright and dark glass alike (WCAG 1.4.11) */
+  --shadow-switch-off: inset 0 0 0 1px rgb(var(--rgb-ice) / 0.45), 0 0 0 1px rgb(var(--rgb-shade) / 0.6);
+  --shadow-knob-small: 0 2px 4px rgb(var(--rgb-black) / 0.4);
+  --shadow-bip-knob: 0 0 12px rgb(var(--rgb-glow) / 0.9), 0 2px 6px rgb(var(--rgb-black) / 0.4);
+  --shadow-card: 0 14px 34px rgb(var(--rgb-black) / 0.45);
+  --shadow-card-hover: 0 0 30px rgb(var(--rgb-glow) / 0.28), 0 18px 40px rgb(var(--rgb-black) / 0.5);
+  --shadow-toast: 0 10px 30px rgb(var(--rgb-black) / 0.35);
+  --shadow-sub: 0 0 14px rgb(var(--rgb-glow) / 0.28);
+  --text-shadow-sub: 0 0 8px rgb(var(--rgb-black) / 0.95), 0 2px 3px rgb(var(--rgb-black) / 0.9); /* phone cues */
+  --text-glow-row: 0 0 10px rgb(var(--rgb-glow) / 0.95), 0 3px 6px rgb(var(--rgb-black) / 0.6);
+  --text-glow-title: 0 0 16px rgb(var(--rgb-glow) / 0.55), 0 2px 4px rgb(var(--rgb-black) / 0.6);
+  --text-glow-line: 0 0 22px rgb(var(--rgb-glow) / 0.45);
+  --icon-glow-pink: drop-shadow(0 0 5px rgb(var(--rgb-pink-glass) / 0.85));
+  --loader-glow: drop-shadow(0 0 6px rgb(var(--rgb-glow) / 0.7));
+  --loader-glow-alert: drop-shadow(0 0 6px rgb(var(--rgb-alert-glow) / 0.7));
+
+  /* Typography */
+  --font-title: 'Michroma', 'Chakra Petch', 'Segoe UI', system-ui, sans-serif;
+  --tracking-chapter: 0.34em;     /* "CHAPTER 01" */
+  --tracking-chapter-title: 0.14em;
+  --tracking-group: 0.26em;
+  --tracking-button: 0.22em;
+  --tracking-segment: 0.14em;
+  --tracking-toast: 0.2em;
+
+  /* Motion */
+  --ease-icon: cubic-bezier(0.3, 0.7, 0.3, 1);
+  --ease-line: cubic-bezier(0.3, 1.35, 0.5, 1);         /* transcript lines ⇄ X */
+  --ease-row: cubic-bezier(0.2, 0.9, 0.25, 1.25);       /* settings row lift */
+  --ease-page: cubic-bezier(0.2, 0.9, 0.25, 1);         /* settings page slide */
+  --ease-knob: cubic-bezier(0.3, 1.4, 0.5, 1);
+  --ease-segment: cubic-bezier(0.2, 0.9, 0.25, 1.15);
+  --ease-morph: cubic-bezier(0.65, 0, 0.25, 1.25);      /* play ⇄ pause */
+  --ease-pill-in: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-pop: cubic-bezier(0.2, 0.9, 0.25, 1.3);
+  --ease-toast: cubic-bezier(0.2, 0.9, 0.25, 1.1);
+  --dur-row: 320ms;
+  --dur-page: 400ms;
+  --dur-morph: 420ms;
+  --dur-overlay: 500ms;
+  --dur-freeze: 700ms;
+  --dur-ambient: 700ms;
+  --dur-card-hover: 180ms;        /* end screen card: glow, colour and play button coming in */
+  --dur-card-lift: 320ms;         /* end screen card: lift toward the viewer coming in */
+  --dur-aurora: 16s;              /* one full colour cycle of the Aurora theme's flowing gradient */
+  --dur-deck-shift: 560ms;        /* deck dropping under the transcript, first control */
+  --dur-deck-shift-step: 70ms;    /* each following control runs a little longer… */
+  --delay-deck-shift-step: 50ms;  /* …and starts a little later */
+
+  /* Geometry (artboard px — multiply by --u) */
+  --vz-chapter-num: 11;
+  --vz-chapter-title: 26;
+  --vz-pill-slide: 120;           /* pills tuck behind the orb when the HUD hides */
+  --vz-left-panel-w: 220;
+  --vz-switch-w: 40;
+  --vz-switch-h: 22;
+  --vz-switch-knob: 16;
+  --vz-bip-h: 28;
+  --vz-bip-track: 6;
+  --vz-segment-h: 40;
+  --vz-reset-h: 38;
+  --vz-loader: 136;
+  --vz-orb-glow: 110;
+  --vz-net-left: 92;
+  --vz-net-top: 156;
+  --vz-net-label: 12;
+  --vz-toast-top: 34;
+  --vz-freeze-corner: 38;
+  --vz-freeze-corner-inset: 64;
+  --vz-sosd-h: 200;
+  --vz-sosd-num: 44;
+  --vz-sub-text: 24;
+  --vz-sub-max: 820;
+  --vz-trx-side: 250;             /* transcript list insets */
+  --vz-trx-top: 110;
+  --vz-deck-trx-gap: 28;          /* transcript open: the transcript bottom sits two gaps + the deck above the timeline top */
+  --vz-deck-trx-low: -10;         /* transcript open: timeline top → deck bottom; negative = into the timecode row's empty middle */
+  --vz-deck-trx-scale: 0.75;
+  /* Landscape phones (short, wide players, AstroSkin.css): the visor at the 1000px desktop player's
+     scale — u 0.78 on an 844 × 390 screen — pulled in to the short frame (Figma, landscape mobile) */
+  --vz-phone-h: 500;              /* u = player height / this … */
+  --vz-phone-w: 1000;             /* … at most player width / this */
+  --vz-phone-top: 28;             /* chapter title */
+  --vz-phone-net-top: 51;         /* connection: on the title's row */
+  --vz-phone-net-left: 68;
+  --vz-phone-rail-inset: 52;
+  --vz-phone-timeline-w: 820;
+  --vz-phone-timeline-bottom: 22;
+  --vz-phone-trx-top: 80;
+  --vz-phone-sub-bottom: 122;     /* subtitle centre, up from the player bottom */
+  /* The portrait overlays (panel sheets, transcript, volume readout) open the same way here, at the
+     portrait sizes: the sheets hang from the player's top and end this far above the timeline (design 20) */
+  --vz-phone-sheet-foot: 25.6;
+  --vz-phone-trx-sheet-w: 460.8;  /* the transcript sheet, wider than the 248 panels here (design 360) */
+  /* Portrait players (phones upright, the page's inline card, the mobile preview's phone; AstroSkin.css) —
+     Figma "HUD / Hover", 402 × 310: a 20-tall strip (connection), the 16:9 picture (402 × 226) and a
+     64-tall timeline bar. 1 design px = 1.28 artboard units, so the frame is 514.56 × 396.8 units and
+     sizes below are design px × 1.28. The three bands are centred in the player as one block; everything
+     is placed from the picture (--pic-y / --pic-half, AstroSkin.css), so a taller player only adds room
+     above and below. */
+  --vz-portrait-w: 514.56;         /* u = player width / this … */
+  --vz-portrait-h: 396.8;          /* … or player height / this, whichever is smaller … */
+  --vz-portrait-u-max: 0.0625rem;  /* … and never above the desktop scale */
+  --vz-portrait-strip: 25.6;       /* band above the picture (design 20) */
+  --vz-portrait-pic-shift: 28.16;  /* picture centre above the player centre: (bar − strip) / 2 */
+  --vz-portrait-net-pad-y: 6.6;    /* connection indicator, in the strip (design 5.16 / 8.84 / 7.37) */
+  --vz-portrait-net-pad-r: 11.32;
+  --vz-portrait-net-pad-l: 9.43;
+  --vz-portrait-net-gap: 5.12;
+  --vz-portrait-net-bars: 14.07;   /* design 10.99 */
+  --vz-portrait-net-label: 10.24;  /* design 8px */
+  --vz-portrait-title-top: 23.04;  /* chapter title, down from the picture top (design 18) */
+  --vz-portrait-title-gap: 2.56;
+  --vz-portrait-kicker: 12.8;      /* design 10px */
+  --vz-portrait-title: 15.36;      /* design 12px */
+  --vz-portrait-rail-inset: 7.95;  /* arc's outer edge (design 6.21) */
+  --vz-portrait-rail-h: 241.46;    /* arc: design 14.15 × 188.64, centred on the picture */
+  --vz-portrait-arc-w: 18.11;
+  --vz-portrait-arc-gap: 5.11;     /* arc → buttons (design 4) */
+  --vz-portrait-btn: 45.27;        /* design 35.37 */
+  --vz-portrait-icon: 38.4;        /* design 30 */
+  --vz-portrait-rail-gap: 15.36;   /* design 12 */
+  --vz-portrait-orb: 77.4;         /* deck: design orb 60.47, seek circles 43.19, 6 apart */
+  --vz-portrait-pill: 55.28;
+  --vz-portrait-pill-offset: 97.98;
+  --vz-portrait-pill-text: 15.36;  /* design 12px */
+  --vz-portrait-play-icon: 25.8;   /* design 20.16 */
+  /* Timeline bar (design 402 × 64 under the picture): timecodes 8 from its top, ruler, track, playhead */
+  --vz-portrait-bar-h: 81.92;
+  --vz-portrait-timeline-side: 15.36;  /* design 12 → 378 wide */
+  --vz-portrait-timeline-bottom: 11.3; /* playhead foot, up from the bar's bottom (design 8.83) */
+  --vz-portrait-timeline-gap: 11.98;   /* timecodes → ruler (design 9.36) */
+  --vz-portrait-time: 17.92;           /* design 14px … */
+  --vz-portrait-time-leading: 1.2857;  /* … on an 18px line */
+  --vz-portrait-seek-h: 25.36;         /* ruler top → playhead foot (design 19.81) */
+  --vz-portrait-tick-step: 10.15;      /* design 7.93: minor ticks, every 4th is major */
+  --vz-portrait-tick-major: 8.12;      /* design 6.34 */
+  --vz-portrait-tick-minor: 5.07;      /* design 3.96 */
+  --vz-portrait-tick-w: 1.01;          /* design 0.79 */
+  --vz-portrait-track: 4.06;           /* chapter track and progress (design 3.17) … */
+  --vz-portrait-track-y: 14.2;         /* … centred this far below the ruler top (design 11.1) */
+  --vz-portrait-head-w: 3.05;          /* playhead: design 2.38 × 17.44, turned 12° … */
+  --vz-portrait-head-h: 22.32;
+  --vz-portrait-head-top: 3.03;        /* … from 2.37 below the ruler top */
+  --vz-portrait-head-r: 2.03;
+  --vz-portrait-head-turn: 12deg;
+  /* Arc dash offsets (Rail.css) for the 4 controls on the 241.46-unit arc */
+  --vz-portrait-arc-off-1: -13;
+  --vz-portrait-arc-off-2: -88.33;
+  --vz-portrait-arc-off-3: -163.67;
+  --vz-portrait-arc-off-4: -239;
+  /* Rail panels (Settings, Quality, Speed, Subtitles) open over the picture: a 248-wide glass sheet from
+     the picture top, a 30-tall header (back chevron + title) over 46-tall rows that scroll under it */
+  --vz-portrait-sheet-w: 317.44;
+  --vz-portrait-sheet-h: 252.16;   /* design 197 */
+  --vz-portrait-sheet-r: 28.16;    /* design 22 */
+  --vz-portrait-sheet-pad: 12.8;   /* design 10 */
+  --vz-portrait-head-bar: 38.4;    /* header: design 30 tall … */
+  --vz-portrait-head-gap: 12.8;    /* … 10 above the first row */
+  --vz-portrait-head-pad: 2.56;    /* back button at the header's left (chevron at design x 10) */
+  --vz-portrait-head-btn: 38.4;
+  --vz-portrait-head-icon: 20.48;  /* design 16 */
+  --vz-portrait-head-title: 14.08; /* design 11px (title at x 34) */
+  --vz-portrait-row-h: 58.88;      /* design 46 */
+  --vz-portrait-row-r: 15.36;      /* design 12 */
+  --vz-portrait-row-pad-l: 17.92;  /* design 14 / 12 */
+  --vz-portrait-row-pad-r: 15.36;
+  --vz-portrait-row-gap: 15.36;    /* design 12 */
+  --vz-portrait-rows-gap: 2.56;    /* design 2 */
+  --vz-portrait-row-text: 17.92;   /* design 14px */
+  --vz-portrait-value: 12.8;       /* design 10px */
+  --vz-portrait-row-icon: 20.48;   /* design 16 */
+  /* Transcript: the same header, the list 21 in from the sheet's left, from 48 to 207 below the picture top */
+  --vz-portrait-trx-left: 26.88;
+  --vz-portrait-trx-fade: 34.56;      /* rows leave through this band under the header (design 27) … */
+  --vz-portrait-trx-clear: 10.24;     /* … its top 8 left empty, so no row reaches the header */
+  --vz-portrait-trx-bottom: 264.96;
+  --vz-portrait-trx-group-gap: 30.72; /* design 24 */
+  --vz-portrait-trx-gap: 12.8;        /* design 10: chapter head → lines → lines */
+  --vz-portrait-trx-head: 10.24;      /* design 8px */
+  --vz-portrait-trx-head-gap: 20.48;  /* design 16 */
+  --vz-portrait-trx-time: 15.36;      /* design 12px */
+  --vz-portrait-trx-line: 17.92;      /* design 14px */
+  /* Volume: the level (design 48px) over a 172 × 28 slider, centred on the picture, 70 below its top */
+  --vz-portrait-vol-top: 89.6;
+  --vz-portrait-pic-half: 144.72;  /* the picture's half height (design 113): landscape keeps the readout this far from its centre */
+  --vz-portrait-vol-num: 61.44;
+  --vz-portrait-vol-gap: 15.36;
+  --vz-portrait-vol-w: 220.16;
+  --vz-portrait-vol-h: 35.84;
+  --vz-portrait-vol-pad: 7.68;     /* track 160 of the 172 */
+  --vz-portrait-vol-track: 10.24;
+  --vz-portrait-vol-knob: 23.04;
+  /* Subtitles: the cue is 164 × 36 at y 194–230 of the picture frame (226 tall) */
+  --vz-portrait-sub-y: 43.52;      /* unmoved cue centre, up from the picture bottom (design 34) */
+  --vz-portrait-sub-w: 209.92;     /* cue text width (design 164) */
+  --vz-portrait-sub-text: 17.92;   /* design 14px … */
+  --leading-sub-portrait: 1.25;    /* … on an 18px line */
+  --weight-sub-portrait: 600;
+  /* Figma's 0.5px text stroke: a 1px centred stroke under the fill (paint-order) leaves 0.5px outside */
+  --stroke-sub-portrait: 1px;
+  /* Not in the design — kept clear of it */
+  --vz-portrait-rail-clear: 90;    /* subtitles stay this far from the sides (rails) */
+  --vz-portrait-dim: 0.3;         /* rail controls and arcs beside an open panel / transcript / volume */
+  /* Portrait surfaces (Figma) */
+  --rgb-portrait-bar: 8 16 25;
+  --surface-portrait-bar: rgb(var(--rgb-portrait-bar) / 0.7);
+  --surface-portrait-head: rgb(var(--rgb-black) / 0.35);
+  --line-portrait-head: rgb(var(--rgb-glow) / 0.3);
+  --surface-portrait-active: rgb(var(--rgb-glow) / 0.2);
+  --track-portrait-vol: rgb(var(--rgb-ice) / 0.18);
+  --blur-portrait-bar: blur(10px);
+  --blur-portrait-sheet: blur(9px);
+  --blur-portrait-head: blur(5px);
+  --blur-portrait-backdrop: blur(2px);
+  --blur-portrait-trx-edge: blur(10px); /* transcript rows blurring out under the header */
+  --shadow-portrait-sheet: drop-shadow(0 18px 40px rgb(var(--rgb-black) / 0.4));
+  --glow-cyan: 0 0 10px rgb(var(--rgb-glow) / 0.8);
+  --glow-cyan-strong: 0 0 16px rgb(var(--rgb-glow) / 0.9);
+  --icon-glow-cyan: drop-shadow(0 0 10px rgb(var(--rgb-glow) / 0.8));
+  --text-glow-portrait-title: 0 0 7.37px rgb(var(--rgb-glow) / 0.8);
+  --vz-trx-line: 32;
+  --vz-ue-row-h: 172;             /* end screen: card row, centred on the player */
+  --vz-ue-row-rise: 72;           /* row top = 50% − 72 */
+  --vz-ue-actions-drop: 150;      /* actions at 50% + 150 */
+  --vz-card-w: 216;
+  --vz-card-h: 122;
+  --vz-card-gap: 22;
+  --vz-card-r: 12;
+  --vz-card-turn: 10deg;          /* outer cards turned toward the centre */
+  --vz-card-lift: 22;             /* hover / focus lift toward the viewer */
+  --vz-card-magnet: 6;            /* hover drift toward the mouse, at the card's edge */
+  --vz-card-play: 42;
+
+  /* Aurora theme: the flowing gradient's colours (teal → sky → violet → rose) */
+  --rgb-aurora-1: 112 238 206;
+  --rgb-aurora-2: 108 182 255;
+  --rgb-aurora-3: 166 132 255;
+  --rgb-aurora-4: 246 138 204;
+  /* Two periods across a 200 % wide background, so shifting it by one period loops seamlessly */
+  --gradient-aurora: linear-gradient(90deg, rgb(var(--rgb-aurora-1)), rgb(var(--rgb-aurora-2)), rgb(var(--rgb-aurora-3)),
+    rgb(var(--rgb-aurora-4)), rgb(var(--rgb-aurora-1)), rgb(var(--rgb-aurora-2)), rgb(var(--rgb-aurora-3)),
+    rgb(var(--rgb-aurora-4)), rgb(var(--rgb-aurora-1)));
+  --gradient-aurora-soft: linear-gradient(90deg, rgb(var(--rgb-aurora-1) / 0.6), rgb(var(--rgb-aurora-2) / 0.6),
+    rgb(var(--rgb-aurora-3) / 0.6), rgb(var(--rgb-aurora-4) / 0.6), rgb(var(--rgb-aurora-1) / 0.6),
+    rgb(var(--rgb-aurora-2) / 0.6), rgb(var(--rgb-aurora-3) / 0.6), rgb(var(--rgb-aurora-4) / 0.6),
+    rgb(var(--rgb-aurora-1) / 0.6));
+
+  /* =====================================================================
+   * Mini player (Figma "Frame 158", 400 × 225): the stage floating in the viewport's corner
+   * (AstroPlayer.css), wearing its own HUD (MiniHud.css)
+   * ===================================================================== */
+  --mini-w: 25rem;                /* 400px */
+  --mini-inset: 1.9375rem;        /* 31px from the viewport's right edge */
+  --mini-bottom: 3.5rem;          /* 56px from the viewport's bottom edge (desktop) */
+  --mini-drag-margin: 0.5rem;     /* a dragged window stops this far from the viewport's edges (miniDrag.ts) */
+  --mini-inset-phone: 1rem;
+  --mini-bottom-phone: 0.5rem;    /* 8px from the viewport's bottom edge (phones), = --mini-drag-margin */
+  --mini-w-phone: clamp(13.75rem, 65vw, 18.75rem); /* 220–300px: ≈ 253px on a 390px phone */
+  --radius-mini: 0.875rem;        /* 14px */
+  --clr-mini-bg: #0b1b23;
+  --clr-mini-line: #415f60;
+  --clr-mini-pill: var(--clr-stage); /* #0B0F1A */
+  --shadow-mini-frame: 0 0 10px rgb(var(--rgb-glow) / 0.2);
+  --glass-mini-button: rgb(var(--rgb-glass-hi) / 0.18);
+  --glass-mini-button-hover: rgb(var(--rgb-glass-hi) / 0.28);
+  --shadow-mini-button: 0 7.2px 18.72px rgb(var(--rgb-black) / 0.35), inset 0 -7.2px 12.96px rgb(var(--rgb-glow) / 0.16);
+  --blur-mini-button: blur(3.6px);
+  --icon-glow-mini-play: drop-shadow(0 0 7.2px rgb(var(--rgb-glow) / 0.8));
+  --icon-glow-mini-control: drop-shadow(0 0 7.37px rgb(var(--rgb-glow) / 0.8));
+  --icon-glow-mini-control-hover: drop-shadow(0 0 10px rgb(var(--rgb-glow) / 1));
+  --glass-mini-close-hover: rgb(var(--rgb-alert) / 0.18);   /* close ring filled on hover */
+  --icon-glow-mini-close: drop-shadow(0 0 4px rgb(var(--rgb-alert-glow) / 0.6));
+  --icon-glow-mini-close-hover: drop-shadow(0 0 8px rgb(var(--rgb-alert-glow) / 1));
+  --shadow-mini-close-hover: 0 0 12px rgb(var(--rgb-alert-glow) / 0.55);
+  --scale-mini-hover: 1.08;       /* close, −10 / play / +10: lift on hover … */
+  --scale-mini-press: 0.94;       /* … close / fullscreen give on press */
+  --text-glow-mini-title: 0 0 7.37px rgb(var(--rgb-glow) / 0.8);
+  --tracking-mini-seek: 0.04em;
+  --dur-mini-in: 560ms;           /* WAAPI flight out of the page into the corner (miniFlight.ts) */
+  --dur-mini-out: 520ms;          /* … and back into the page */
+  --ease-mini-flight: cubic-bezier(0.2, 0, 0, 1); /* quick lift-off, long soft landing */
+  --delay-mini-after-fs: 160ms;   /* opened from fullscreen: the pause between the exit's landing and the lift-off (mini.ts) */
+  --dur-fs-in: 520ms;             /* WAAPI flight from the page's player to the full screen (fullscreenFlight.ts) */
+  --dur-fs-out: 460ms;            /* … and back into the page */
+  --ease-fs-flight: cubic-bezier(0.2, 0, 0, 1);
+  /* Layout in Figma px of the 400-wide frame, unitless (× --mu, MiniHud.css), so the HUD scales with the window */
+  --mini-artboard: 400;
+  --mini-edge: 20;                /* title / close / source pill from the frame's edges */
+  --mini-title-gap: 2;
+  --mini-kicker: 10;
+  --mini-kicker-leading: 13;
+  --mini-title: 12;
+  --mini-deck-top: 64;
+  --mini-deck-gap: 6;
+  --mini-seek: 43.19;
+  --mini-seek-text: 12;
+  --mini-seek-leading: 16;
+  --mini-core: 97.91;             /* the orb's slot */
+  --mini-orb: 60.47;
+  --mini-play-icon: 20.16;
+  --mini-close: 24;
+  --mini-control: 35.37;          /* back-to-player button */
+  --mini-control-icon: 30;
+  --mini-control-right: 14.63;
+  --mini-control-bottom: 13.63;
+  --mini-corner: 30;              /* frame corner brackets (on the frame line, its radius) */
+  --mini-pill-pad-y: 4;
+  --mini-pill-pad-x: 8;
+  --mini-pill-gap: 3;
+  --mini-pill-dot: 5;
+  --mini-pill-text: 12;
+  --mini-pill-leading: 15;
+  --mini-pill-radius: 40;
+
+  /* =====================================================================
+   * Mini dock (Figma "HUD / Hover", 1000 × 562.5): the player's place in the page while it floats
+   * (MiniDock.css). Not themed — the page outside the player keeps the default palette.
+   * ===================================================================== */
+  --clr-dock-core: #294d61;
+  --clr-dock-mid: #0d1c29;
+  --clr-dock-edge: #03050a;
+  --gradient-dock: radial-gradient(50% 50% at 50% 50%, var(--clr-dock-core) 0%, var(--clr-dock-mid) 55%, var(--clr-dock-edge) 100%);
+  --dim-dock: rgb(var(--rgb-black) / 0.45);
+  /* The Figma vignette layer: a faint scanline glow over the dim, darker toward the rim */
+  --dock-scan-hi: 0.1;            /* scanline alphas over --rgb-glow (drawn by dockLines.ts) */
+  --dock-scan-lo: 0.03;
+  --vignette-dock: radial-gradient(50% 50% at 50% 50%, transparent 55%, rgb(var(--rgb-black) / 0.2) 100%);
+  --glass-dock-orb: radial-gradient(circle, rgb(var(--rgb-glass-hi) / 0.16), rgb(var(--rgb-glass-hi) / 0.04) 70%);
+  --shadow-dock-orb: inset 0 0 0 1px rgb(var(--rgb-cyan) / 0.35), 0 0 40px rgb(var(--rgb-glow) / 0.25);
+  --glow-dock-orb-icon: drop-shadow(0 0 5px rgb(var(--rgb-glow) / 0.95));
+  --shadow-dock-button: inset 0 0 0 1px rgb(var(--rgb-cyan) / 0.3);
+  --shadow-dock-button-hover: inset 0 0 0 1px rgb(var(--rgb-cyan) / 0.7), inset 0 0 22px rgb(var(--rgb-glow) / 0.3),
+    0 0 40px rgb(var(--rgb-glow) / 0.35);
+  --glass-dock-button-hover: linear-gradient(180deg, rgb(var(--rgb-glass-hi) / 0.3), rgb(var(--rgb-glass-hi) / 0.12));
+  --glow-dock-dot: 0 0 6px var(--clr-glow);
+  --glow-dock-ghost: 0 0 24px rgb(var(--rgb-glow) / 0.25);
+  --ring-dock-ripple: rgb(var(--rgb-cyan) / 0.25);
+  --border-dock-ghost: rgb(var(--rgb-cyan) / 0.45);
+  --tracking-dock-button: 0.06em;
+  /* Dock motion: one beat per cycle — the orb's ripple spreads while its window flies into the corner;
+     on the landing the kicker dot and the ghost light up. Starts after the notice's rise */
+  --dur-dock-rise: 700ms;
+  --dur-dock-cycle: 2.8s;
+  --ease-dock-ripple: cubic-bezier(0.2, 0.7, 0.3, 1);
+  --dur-dock-hover: 300ms;
+  --dur-dock-arrows: 350ms;
+  --ease-dock-arrows: cubic-bezier(0.2, 0.9, 0.25, 1.3);
+  /* Layout in Figma px of the 1000-wide frame, unitless (× --du, MiniDock.css). --du never drops
+     under --dock-u-min, so the phone card (402 wide) keeps legible type */
+  --dock-artboard: 1000;
+  --dock-u-min: 0.0375rem;        /* 0.6px per Figma px */
+  --dock-scan: 3;                 /* scanline period */
+  --dock-corner: 24;              /* corner brackets, 1.5px stroke */
+  --dock-corner-inset: 24;
+  --dock-orb: 80;
+  --dock-orb-icon: 40;
+  --dock-orb-gap: 16;             /* orb → kicker */
+  --dock-ripple-inset: 10;        /* the orb's ripple ring, outside the orb */
+  --dock-button-lift: 2;          /* back button on hover */
+  --dock-kicker: 11;
+  --dock-kicker-dot: 6;
+  --dock-kicker-dot-gap: 6;
+  --dock-kicker-gap: 20;          /* kicker → title */
+  --dock-title: 24;
+  --dock-title-gap: 18;           /* title → body */
+  --dock-body: 13;
+  --dock-body-leading: 1.4;
+  --dock-body-gap: 26;            /* body → button */
+  --dock-button-h: 40;
+  --dock-button-pad-l: 14;
+  --dock-button-pad-r: 24;
+  --dock-button-icon: 20;
+  --dock-button-gap: 11;
+  --dock-button-text: 13;
+  --dock-footer-x: 46;            /* "INPUT 01 · TITLE · time" from the bottom-left corner */
+  --dock-footer-y: 45;
+  --dock-footer-text: 11;
+  --dock-ghost-w: 120;            /* where the floating window sits, bottom-right */
+  --dock-ghost-h: 67.5;
+  --dock-ghost-x: 44;
+  --dock-ghost-y: 47;
+  --dock-ghost-r: 6;
+  --dock-ghost-text: 9;
+}
+
+/* =====================================================================
+ * Player colour themes (Settings › Color theme). `data-theme` sits on the player root (.astro)
+ * and on each theme swatch, which previews its palette from these same tokens. A theme swaps
+ * the accent channels only; text, status colours (alert, amber, mint)
+ * and the Freeze Field frost keep their meaning in every theme.
+ * ===================================================================== */
+:is(.astro, .astro-panel-theme-swatch)[data-theme] {
+  /* The hex accents follow the channels (identical values for Electric Blue) */
+  --clr-cyan: rgb(var(--rgb-cyan));
+  --clr-glow: rgb(var(--rgb-glow));
+  --clr-cyan-bright: rgb(var(--rgb-cyan-bright));
+  /* Swatch preview and its rings, resolved per swatch from that swatch's palette */
+  --gradient-swatch: linear-gradient(135deg, rgb(var(--rgb-cyan-deep)) 0%, rgb(var(--rgb-cyan)) 55%, rgb(var(--rgb-cyan-bright)) 100%);
+  --shadow-swatch: inset 0 0 0 1px rgb(var(--rgb-white) / 0.28), 0 0 8px rgb(var(--rgb-glow) / 0.3);
+  --shadow-swatch-on: inset 0 0 0 1px rgb(var(--rgb-white) / 0.4), 0 0 0 2px rgb(var(--rgb-shade) / 0.9),
+    0 0 0 3.5px var(--clr-white), 0 0 14px rgb(var(--rgb-glow) / 0.75);
+  --clr-swatch-check: var(--clr-void);
+}
+
+/* 1 · Electric Blue — the original ASTRO cyan (default) */
+:is(.astro, .astro-panel-theme-swatch)[data-theme='electric'] {
+  --rgb-cyan: 127 233 255;
+  --rgb-glow: 92 225 255;
+  --rgb-cyan-bright: 191 244 255;
+  --rgb-cyan-deep: 47 184 224;
+  --rgb-line: 140 230 255;
+  --rgb-glass-tint: 120 210 255;
+  --rgb-glass-hi: 160 235 255;
+  --rgb-glass-panel: 140 220 255;
+  --rgb-glass-low: 20 60 90;
+  --rgb-glass-deep: 10 40 60;
+  --rgb-sheen: 200 240 255;
+  --rgb-sheen-soft: 160 230 255;
+  --clr-value: #a9e6f5;
+  --clr-segment: #9fd3e2;
+  --clr-group-range: #8fc7d6;
+  /* Unplayed timeline track: mid-tone accents get a darker track so played vs unplayed keeps the
+     original cyan's contrast (≥ 1.76:1 fill / track, track ≥ 3:1 on its dark halo) */
+  --track-base: rgb(var(--rgb-ice) / 0.66);
+}
+
+/* 2 · Violet Pulse — purple glow, lavender accents */
+:is(.astro, .astro-panel-theme-swatch)[data-theme='violet'] {
+  --rgb-cyan: 198 172 255;
+  --rgb-glow: 166 122 255;
+  --rgb-cyan-bright: 230 218 255;
+  --rgb-cyan-deep: 128 84 228;
+  --rgb-line: 200 178 255;
+  --rgb-glass-tint: 184 150 255;
+  --rgb-glass-hi: 210 188 255;
+  --rgb-glass-panel: 194 168 255;
+  --rgb-glass-low: 44 26 92;
+  --rgb-glass-deep: 28 16 62;
+  --rgb-sheen: 228 212 255;
+  --rgb-sheen-soft: 204 182 255;
+  --clr-value: #d3c4f8;
+  --clr-segment: #c4b5ea;
+  --clr-group-range: #b3a3d9;
+  --track-base: rgb(var(--rgb-ice) / 0.54);
+}
+
+/* 3 · Emerald — emerald glow, mint accents */
+:is(.astro, .astro-panel-theme-swatch)[data-theme='emerald'] {
+  --rgb-cyan: 112 240 182;
+  --rgb-glow: 50 214 140;
+  --rgb-cyan-bright: 192 255 224;
+  --rgb-cyan-deep: 20 168 108;
+  --rgb-line: 132 236 188;
+  --rgb-glass-tint: 112 230 172;
+  --rgb-glass-hi: 160 245 206;
+  --rgb-glass-panel: 140 235 190;
+  --rgb-glass-low: 14 70 50;
+  --rgb-glass-deep: 8 46 34;
+  --rgb-sheen: 200 255 228;
+  --rgb-sheen-soft: 160 240 202;
+  --clr-value: #a9ecca;
+  --clr-segment: #9fd8bb;
+  --clr-group-range: #8cc7a9;
+  --track-base: rgb(var(--rgb-ice) / 0.65);
+}
+
+/* 4 · Solar Flare — orange glow, amber and warm gold accents */
+:is(.astro, .astro-panel-theme-swatch)[data-theme='solar'] {
+  --rgb-cyan: 255 198 112;
+  --rgb-glow: 255 146 58;
+  --rgb-cyan-bright: 255 228 172;
+  --rgb-cyan-deep: 228 116 36;
+  --rgb-line: 255 202 132;
+  --rgb-glass-tint: 255 182 112;
+  --rgb-glass-hi: 255 212 152;
+  --rgb-glass-panel: 255 196 132;
+  --rgb-glass-low: 90 44 14;
+  --rgb-glass-deep: 60 28 8;
+  --rgb-sheen: 255 232 200;
+  --rgb-sheen-soft: 255 212 160;
+  --clr-value: #f5d4a4;
+  --clr-segment: #e8c79a;
+  --clr-group-range: #d6b48a;
+  --track-base: rgb(var(--rgb-ice) / 0.62);
+}
+
+/* 5 · Crimson — deep red glow, pink accents */
+:is(.astro, .astro-panel-theme-swatch)[data-theme='crimson'] {
+  --rgb-cyan: 255 124 154;
+  --rgb-glow: 234 50 92;
+  --rgb-cyan-bright: 255 198 214;
+  --rgb-cyan-deep: 186 22 62;
+  --rgb-line: 255 142 172;
+  --rgb-glass-tint: 255 122 152;
+  --rgb-glass-hi: 255 172 192;
+  --rgb-glass-panel: 255 150 176;
+  --rgb-glass-low: 86 14 32;
+  --rgb-glass-deep: 58 8 22;
+  --rgb-sheen: 255 216 226;
+  --rgb-sheen-soft: 255 182 202;
+  --clr-value: #f5b9c8;
+  --clr-segment: #e6aaba;
+  --clr-group-range: #d497a7;
+  --track-base: rgb(var(--rgb-ice) / 0.48);
+}
+
+/* 6 · Aurora — teal accents, periwinkle glow, lavender highlights; the timeline, switches and
+   swatch carry the flowing --gradient-aurora (animated in their component CSS) */
+:is(.astro, .astro-panel-theme-swatch)[data-theme='aurora'] {
+  --rgb-cyan: 128 238 214;
+  --rgb-glow: 138 150 255;
+  --rgb-cyan-bright: 216 200 255;
+  --rgb-cyan-deep: 58 176 204;
+  --rgb-line: 156 214 244;
+  --rgb-glass-tint: 142 196 255;
+  --rgb-glass-hi: 182 222 255;
+  --rgb-glass-panel: 162 200 255;
+  --rgb-glass-low: 30 40 92;
+  --rgb-glass-deep: 18 26 64;
+  --rgb-sheen: 220 230 255;
+  --rgb-sheen-soft: 190 210 255;
+  --clr-value: #c6d4f5;
+  --clr-segment: #b8cae8;
+  --clr-group-range: #a8b8d8;
+  --track-base: rgb(var(--rgb-ice) / 0.43);
+  --gradient-swatch: var(--gradient-aurora);
+}

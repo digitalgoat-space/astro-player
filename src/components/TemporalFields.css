@@ -1,0 +1,394 @@
+/* =========================================================
+ * TIME WARP — motion field
+ * ========================================================= */
+.astro-warp-field {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-effects);
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  /* visibility flips with the fade (visible for its whole run, both ways), so between warps the
+     animated streak layer leaves the render, as the visor lens rings do (AstroSkin.css) */
+  visibility: hidden;
+  transition:
+    opacity var(--dur-slow) var(--ease-out),
+    visibility var(--dur-slow);
+}
+
+.astro-warp-field[data-direction] {
+  opacity: 1;
+  visibility: visible;
+}
+
+/* Radial light streaks streaming outward — a hyperspace pull.
+   Sized to the frame (not 150 %) and on its own layer: during 10× playback the GPU shares its time
+   with the hardware video decoder, and a larger animated masked layer made Chrome's decoder starve. */
+.astro-warp-field-streaks {
+  position: absolute;
+  inset: 0;
+  will-change: scale, opacity;
+  background: repeating-conic-gradient(
+    from 0deg at 50% 50%,
+    transparent 0deg 3.1deg,
+    rgb(var(--rgb-cyan-bright) / 0.2) 3.1deg 3.35deg,
+    transparent 3.35deg 5.4deg,
+    rgb(var(--rgb-cyan-bright) / 0.09) 5.4deg 5.55deg
+  );
+  mask-image: radial-gradient(circle at 50% 50%, transparent 26%, rgb(var(--rgb-black) / 0.55) 46%, var(--mask-opaque) 72%);
+}
+
+.astro-warp-field[data-direction='forward'] .astro-warp-field-streaks {
+  animation: warp-pull 0.42s linear infinite;
+}
+
+/* Reverse Warp: the same streaks, drawn back in toward the centre */
+.astro-warp-field[data-direction='reverse'] .astro-warp-field-streaks {
+  animation: warp-pull 0.42s linear infinite reverse;
+}
+
+/* From the frame's own size outward, so the frame-sized layer never shows its edge */
+@keyframes warp-pull {
+  from {
+    scale: 1;
+    opacity: 0.35;
+  }
+  to {
+    scale: 1.18;
+    opacity: 0.9;
+  }
+}
+
+/* Edge acceleration rim: a static darkened edge + cyan glow. (A backdrop blur here re-read the moving
+   video every frame; static, it is drawn once and only fades with the field.) */
+.astro-warp-field-edges {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 70% 65% at 50% 50%, transparent 55%, rgb(var(--rgb-black) / 0.32) 100%);
+  box-shadow: inset 0 0 90px rgb(var(--rgb-cyan) / 0.28);
+}
+
+/* =========================================================
+ * FREEZE FIELD — crystallised time (reference .frz)
+ * Geometry in artboard units: x with --u, y with cqb (720 = 100cqb).
+ * ========================================================= */
+.astro-freeze-field {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-effects);
+  overflow: hidden;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.astro-freeze-field[data-state] {
+  visibility: visible;
+}
+
+.astro-freeze-field > * {
+  position: absolute;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+
+.astro-freeze-field[data-state='active'] > * {
+  opacity: 1;
+}
+
+.astro-freeze-field-tint,
+.astro-freeze-field-edge,
+.astro-freeze-field-flash,
+.astro-freeze-field-hex,
+.astro-freeze-field-particles {
+  inset: 0;
+}
+
+.astro-freeze-field-hex {
+  width: 100%;
+  height: 100%;
+  mask-image: radial-gradient(ellipse 62% 66% at 50% 50%, transparent 62%, rgb(var(--rgb-black) / 0.5) 85%, var(--mask-opaque) 104%);
+}
+
+/* Wash over the held frame: a plain black dim (the field's glow, lattice and particles carry the colour) */
+.astro-freeze-field-tint {
+  background: var(--freeze-wash);
+}
+
+.astro-freeze-field-edge {
+  box-shadow:
+    inset 0 0 calc(140 * var(--u)) rgb(var(--rgb-glow) / 0.28),
+    inset 0 0 calc(40 * var(--u)) rgb(var(--rgb-frost-edge) / 0.18);
+}
+
+/* Entry flash */
+.astro-freeze-field-flash {
+  background: radial-gradient(
+    ellipse 70% 70% at 50% 50%,
+    rgb(var(--rgb-frost-flash) / 0.35),
+    rgb(var(--rgb-glow) / 0.12) 60%,
+    rgb(var(--rgb-glow) / 0) 100%
+  );
+}
+
+.astro-freeze-field[data-state='active'] .astro-freeze-field-flash {
+  animation: freeze-flash 0.9s ease-out both;
+}
+
+@keyframes freeze-flash {
+  0% {
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Hex lattice, only at the rim */
+.astro-freeze-field-hex path {
+  fill: none;
+  stroke: rgb(var(--rgb-frost-hex) / 0.45);
+  stroke-width: 1;
+}
+
+.astro-freeze-field[data-state='active'] .astro-freeze-field-hex {
+  opacity: 0.22;
+}
+
+/* Two scan lines sweeping down the frame (3.24 s cycle, sweep in the first third) */
+.astro-freeze-field-scan {
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 0;
+}
+
+.astro-freeze-field[data-state='active'] .astro-freeze-field-scan[data-line='1'] {
+  animation: freeze-scan 3.24s linear 0.25s infinite;
+}
+
+.astro-freeze-field[data-state='active'] .astro-freeze-field-scan[data-line='2'] {
+  animation: freeze-scan-2 3.24s linear 0.25s infinite;
+}
+
+@keyframes freeze-scan {
+  0% {
+    transform: translateY(-4.17cqb);
+    opacity: 0;
+  }
+  2.9% {
+    opacity: 1;
+  }
+  24.12% {
+    opacity: 1;
+  }
+  30.86% {
+    transform: translateY(105.56cqb);
+    opacity: 0;
+  }
+  100% {
+    transform: translateY(105.56cqb);
+    opacity: 0;
+  }
+}
+
+@keyframes freeze-scan-2 {
+  0% {
+    transform: translateY(-4.17cqb);
+    opacity: 0;
+  }
+  6.75% {
+    transform: translateY(-4.17cqb);
+    opacity: 0;
+  }
+  8.69% {
+    opacity: 1;
+  }
+  24.12% {
+    opacity: 1;
+  }
+  29.9% {
+    transform: translateY(105cqb);
+  }
+  30.86% {
+    transform: translateY(105.28cqb);
+    opacity: 0;
+  }
+  100% {
+    transform: translateY(105.28cqb);
+    opacity: 0;
+  }
+}
+
+.astro-freeze-field-band {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 16.67cqb;
+  background: linear-gradient(180deg, rgb(var(--rgb-frost-band) / 0), rgb(var(--rgb-frost-band) / 0.2));
+  backdrop-filter: var(--blur-band);
+  mask-image: linear-gradient(transparent, var(--mask-opaque));
+}
+
+.astro-freeze-field-line {
+  position: absolute;
+  right: 0;
+  bottom: -1px;
+  left: 0;
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    rgb(var(--rgb-frost-line) / 0),
+    rgb(var(--rgb-frost-line) / 0.5) 14%,
+    rgb(var(--rgb-frost-core) / 0.65) 50%,
+    rgb(var(--rgb-frost-line) / 0.5) 86%,
+    rgb(var(--rgb-frost-line) / 0)
+  );
+  box-shadow:
+    0 0 8px 1px rgb(var(--rgb-frost-glow) / 0.32),
+    0 0 24px 4px rgb(var(--rgb-glow) / 0.12);
+}
+
+.astro-freeze-field-scan[data-line='2'] .astro-freeze-field-line {
+  bottom: 0;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    rgb(var(--rgb-frost-line) / 0),
+    rgb(var(--rgb-frost-line) / 0.22) 18%,
+    rgb(var(--rgb-frost-core) / 0.34) 50%,
+    rgb(var(--rgb-frost-line) / 0.22) 82%,
+    rgb(var(--rgb-frost-line) / 0)
+  );
+  box-shadow: 0 0 5px rgb(var(--rgb-glow) / 0.15);
+}
+
+/* Corner brackets fly in from outside the frame and lock on */
+.astro-freeze-field-corner {
+  --corner: calc(var(--vz-freeze-corner) * var(--u));
+  --inset: calc(var(--vz-freeze-corner-inset) * var(--u));
+  width: var(--corner);
+  height: var(--corner);
+  border: 0 solid rgb(var(--rgb-ice) / 0.95);
+  filter: drop-shadow(0 0 5px rgb(var(--rgb-glow) / 0.9));
+  transition:
+    opacity 0.35s ease,
+    transform 0.75s var(--ease-out);
+}
+
+.astro-freeze-field-corner[data-corner='tl'] {
+  top: var(--inset);
+  left: var(--inset);
+  border-top-width: 1.5px;
+  border-left-width: 1.5px;
+  transform: translate(calc(-90 * var(--u)), calc(-70 * var(--u))) scale(2.2);
+}
+
+.astro-freeze-field-corner[data-corner='tr'] {
+  top: var(--inset);
+  right: var(--inset);
+  border-top-width: 1.5px;
+  border-right-width: 1.5px;
+  transform: translate(calc(90 * var(--u)), calc(-70 * var(--u))) scale(2.2);
+}
+
+.astro-freeze-field-corner[data-corner='bl'] {
+  bottom: var(--inset);
+  left: var(--inset);
+  border-bottom-width: 1.5px;
+  border-left-width: 1.5px;
+  transform: translate(calc(-90 * var(--u)), calc(70 * var(--u))) scale(2.2);
+}
+
+.astro-freeze-field-corner[data-corner='br'] {
+  right: var(--inset);
+  bottom: var(--inset);
+  border-right-width: 1.5px;
+  border-bottom-width: 1.5px;
+  transform: translate(calc(90 * var(--u)), calc(70 * var(--u))) scale(2.2);
+}
+
+.astro-freeze-field[data-state='active'] .astro-freeze-field-corner {
+  transform: none;
+}
+
+/* Phones (portrait dock and landscape, as in the landscape mobile design): no corner brackets — the
+   short frame has no free corners, they would sit on the connection indicator, rails and timecodes */
+@container astro (max-width: 768px) and (aspect-ratio <= 4 / 3) {
+  .astro-freeze-field-corner {
+    display: none;
+  }
+}
+
+@container astro (aspect-ratio > 4 / 3) and (max-height: 460px) and (min-height: 261px) {
+  .astro-freeze-field-corner {
+    display: none;
+  }
+}
+
+/* The mini player neither: its own frame brackets hold the corners (MiniHud.css) */
+.astro[data-mini] .astro-freeze-field-corner {
+  display: none;
+}
+
+/* Suspended particles drifting upward in place */
+.astro-freeze-field-particles span {
+  position: absolute;
+  top: calc(var(--p-y) / var(--vz-artboard-h) * 100cqb);
+  left: calc(var(--p-x) * var(--u));
+  width: max(calc(var(--p-size) * var(--u)), 1px);
+  aspect-ratio: 1;
+  background: var(--clr-ice);
+  border-radius: 50%;
+  box-shadow: 0 0 6px 1px rgb(var(--rgb-cyan) / 0.9);
+}
+
+.astro-freeze-field[data-state='active'] .astro-freeze-field-particles span {
+  animation: freeze-float var(--p-duration) ease-in-out var(--p-delay) infinite alternate;
+}
+
+@keyframes freeze-float {
+  from {
+    transform: translateY(0);
+    opacity: 0.2;
+  }
+  to {
+    transform: translateY(calc(-16 * var(--u)));
+    opacity: 0.95;
+  }
+}
+
+/* =========================================================
+ * Reduced motion: keep every state, drop the movement
+ * ========================================================= */
+@media (prefers-reduced-motion: reduce) {
+  /* Selectors match the state-scoped animation rules' specificity so they win */
+  .astro-warp-field[data-direction] .astro-warp-field-streaks,
+  .astro-freeze-field[data-state='active'] .astro-freeze-field-flash,
+  .astro-freeze-field[data-state='active'] .astro-freeze-field-scan[data-line],
+  .astro-freeze-field[data-state='active'] .astro-freeze-field-particles span {
+    animation: none;
+  }
+
+  .astro-warp-field[data-direction] .astro-warp-field-streaks {
+    opacity: 0.55;
+  }
+
+  .astro-freeze-field .astro-freeze-field-scan,
+  .astro-freeze-field .astro-freeze-field-flash {
+    display: none;
+  }
+
+  .astro-freeze-field .astro-freeze-field-particles span {
+    opacity: 0.6;
+  }
+
+  .astro-freeze-field-corner,
+  .astro-freeze-field[data-state='active'] .astro-freeze-field-corner {
+    transform: none;
+    transition: opacity var(--dur-base) linear;
+  }
+}

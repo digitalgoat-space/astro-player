@@ -1,0 +1,694 @@
+/*
+ * Visor HUD rails: a 300-tall column 70 in from each edge, hinged on the outer edge and
+ * turned 42° toward the viewer. Four bare glowing icons in 52 circles (14 apart) beside a
+ * thin arc; a bright dash on the arc glides to the active control.
+ * Left: volume, speed, transcript, subtitles. Right: quality, picture-in-picture, settings, fullscreen.
+ */
+.astro-rail {
+  --arc-off: -126; /* dash centred on the rail (artboard y 150) */
+  --rail-btn: calc(var(--vz-btn) * var(--u));
+  --rail-icon: calc(var(--vz-icon) * var(--u));
+  --zone: calc(var(--vz-zone) * var(--u));
+
+  position: absolute;
+  top: 50%;
+  display: flex;
+  align-items: center;
+  gap: calc(var(--vz-rail-arc-gap) * var(--u));
+  height: calc(var(--vz-rail-h) * var(--u));
+  translate: 0 -50%;
+}
+
+.astro-rail[data-side='left'] {
+  left: calc(var(--vz-rail-inset) * var(--u));
+  transform-origin: 0 50%;
+  transform: rotateY(var(--vz-rail-tilt));
+}
+
+.astro-rail[data-side='right'] {
+  right: calc(var(--vz-rail-inset) * var(--u));
+  transform-origin: 100% 50%;
+  transform: rotateY(calc(var(--vz-rail-tilt) * -1));
+}
+
+/* ---------- Arc ---------- */
+.astro-rail-arc {
+  flex: none;
+  width: calc(var(--vz-arc-w) * var(--u));
+  height: 100%;
+  overflow: visible;
+  filter: var(--arc-glow);
+}
+
+.astro-rail-arc-line {
+  fill: none;
+  stroke: var(--clr-cyan);
+  stroke-width: 1.5;
+}
+
+.astro-rail-arc-mark {
+  fill: none;
+  stroke: var(--clr-white);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-dasharray: 48 1000;
+  stroke-dashoffset: var(--arc-off);
+  transition: stroke-dashoffset var(--dur-arc) var(--ease-glide);
+}
+
+/*
+ * Dash offsets for each slot (artboard y of the control centre → offset along the 300-unit
+ * path, as in the reference). The control whose panel is open holds the dash; hover and
+ * focus take precedence — they come later at equal specificity.
+ *
+ * The count is read from the rendered slots: a control can hide itself (CC on a video without
+ * speech), and the rest stay centred on the rail. Three centred slots sit halfway between
+ * neighbouring four-slot centres, so their offsets are the averages of the four-slot ones.
+ */
+.astro-rail:has(.astro-rail-slot:nth-child(4)):has(.astro-rail-slot:nth-child(1) :is([aria-expanded='true'], [data-panel-open])) {
+  --arc-off: var(--vz-arc-off-1);
+}
+
+.astro-rail:has(.astro-rail-slot:nth-child(4)):has(.astro-rail-slot:nth-child(2) :is([aria-expanded='true'], [data-panel-open])) {
+  --arc-off: var(--vz-arc-off-2);
+}
+
+.astro-rail:has(.astro-rail-slot:nth-child(4)):has(.astro-rail-slot:nth-child(3) :is([aria-expanded='true'], [data-panel-open])) {
+  --arc-off: var(--vz-arc-off-3);
+}
+
+.astro-rail:has(.astro-rail-slot:nth-child(4)):has(.astro-rail-slot:nth-child(4) :is([aria-expanded='true'], [data-panel-open])) {
+  --arc-off: var(--vz-arc-off-4);
+}
+
+.astro-rail:not(:has(.astro-rail-slot:nth-child(4))):has(.astro-rail-slot:nth-child(1) :is([aria-expanded='true'], [data-panel-open])) {
+  --arc-off: calc((var(--vz-arc-off-1) + var(--vz-arc-off-2)) / 2);
+}
+
+.astro-rail:not(:has(.astro-rail-slot:nth-child(4))):has(.astro-rail-slot:nth-child(2) :is([aria-expanded='true'], [data-panel-open])) {
+  --arc-off: calc((var(--vz-arc-off-2) + var(--vz-arc-off-3)) / 2);
+}
+
+.astro-rail:not(:has(.astro-rail-slot:nth-child(4))):has(.astro-rail-slot:nth-child(3) :is([aria-expanded='true'], [data-panel-open])) {
+  --arc-off: calc((var(--vz-arc-off-3) + var(--vz-arc-off-4)) / 2);
+}
+
+/* Two centred slots (a video without speech: no transcript, no CC) sit on the four-slot centres 2 and 3 */
+.astro-rail:not(:has(.astro-rail-slot:nth-child(3))):has(.astro-rail-slot:nth-child(1) :is([aria-expanded='true'], [data-panel-open])) {
+  --arc-off: var(--vz-arc-off-2);
+}
+
+.astro-rail:not(:has(.astro-rail-slot:nth-child(3))):has(.astro-rail-slot:nth-child(2) :is([aria-expanded='true'], [data-panel-open])) {
+  --arc-off: var(--vz-arc-off-3);
+}
+
+.astro-rail:has(.astro-rail-slot:nth-child(4)):has(.astro-rail-slot:nth-child(1):is([data-magnet='active'], :has(:focus-visible))) {
+  --arc-off: var(--vz-arc-off-1);
+}
+
+.astro-rail:has(.astro-rail-slot:nth-child(4)):has(.astro-rail-slot:nth-child(2):is([data-magnet='active'], :has(:focus-visible))) {
+  --arc-off: var(--vz-arc-off-2);
+}
+
+.astro-rail:has(.astro-rail-slot:nth-child(4)):has(.astro-rail-slot:nth-child(3):is([data-magnet='active'], :has(:focus-visible))) {
+  --arc-off: var(--vz-arc-off-3);
+}
+
+.astro-rail:has(.astro-rail-slot:nth-child(4)):has(.astro-rail-slot:nth-child(4):is([data-magnet='active'], :has(:focus-visible))) {
+  --arc-off: var(--vz-arc-off-4);
+}
+
+.astro-rail:not(:has(.astro-rail-slot:nth-child(4))):has(.astro-rail-slot:nth-child(1):is([data-magnet='active'], :has(:focus-visible))) {
+  --arc-off: calc((var(--vz-arc-off-1) + var(--vz-arc-off-2)) / 2);
+}
+
+.astro-rail:not(:has(.astro-rail-slot:nth-child(4))):has(.astro-rail-slot:nth-child(2):is([data-magnet='active'], :has(:focus-visible))) {
+  --arc-off: calc((var(--vz-arc-off-2) + var(--vz-arc-off-3)) / 2);
+}
+
+.astro-rail:not(:has(.astro-rail-slot:nth-child(4))):has(.astro-rail-slot:nth-child(3):is([data-magnet='active'], :has(:focus-visible))) {
+  --arc-off: calc((var(--vz-arc-off-3) + var(--vz-arc-off-4)) / 2);
+}
+
+.astro-rail:not(:has(.astro-rail-slot:nth-child(3))):has(.astro-rail-slot:nth-child(1):is([data-magnet='active'], :has(:focus-visible))) {
+  --arc-off: var(--vz-arc-off-2);
+}
+
+.astro-rail:not(:has(.astro-rail-slot:nth-child(3))):has(.astro-rail-slot:nth-child(2):is([data-magnet='active'], :has(:focus-visible))) {
+  --arc-off: var(--vz-arc-off-3);
+}
+
+/* ---------- Controls ---------- */
+.astro-rail-items {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--vz-rail-gap) * var(--u));
+}
+
+.astro-rail[data-side='right'] .astro-rail-items {
+  align-items: flex-end;
+}
+
+/* A panel trigger's resting box, as a steady anchor for its panel (Panels.css): the same place
+   on the turned rail as the button, but it never leans with the magnet */
+.astro-rail-anchor {
+  position: absolute;
+  inset: var(--zone);
+  pointer-events: none;
+}
+
+.astro-rail-anchor[data-anchor='quality'] {
+  anchor-name: --astro-anchor-quality;
+}
+
+.astro-rail-anchor[data-anchor='settings'] {
+  anchor-name: --astro-anchor-settings;
+}
+
+.astro-rail-anchor[data-anchor='speed'] {
+  anchor-name: --astro-anchor-speed;
+}
+
+.astro-rail-anchor[data-anchor='subtitles'] {
+  anchor-name: --astro-anchor-subtitles;
+}
+
+/* Hover zone: 18 of padding around the control without changing the layout */
+.astro-rail-slot {
+  position: relative;
+  display: inline-flex;
+  padding: var(--zone);
+  margin: calc(var(--zone) * -1);
+  --magnet-reach: calc(var(--vz-magnet-rail) * var(--u));
+}
+
+.astro-rail-button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--rail-btn);
+  height: var(--rail-btn);
+  padding: 0;
+  font-size: var(--rail-icon);
+  color: var(--clr-ice);
+  background-color: rgb(var(--rgb-glass-tint) / 0);
+  border: 1px solid transparent;
+  border-radius: 50%;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.astro-rail-button > svg {
+  filter: var(--icon-glow);
+}
+
+/* Glass bubble while the pointer is on it, or while its panel is open — a panel trigger keeps it
+   (data-panel-open) until the panel has swung shut, not just until the close starts */
+[data-magnet='active'] > .astro-rail-button,
+.astro-rail-button:is([aria-expanded='true'], [data-panel-open]) {
+  background-color: var(--glass-hover);
+  background-image: radial-gradient(
+    circle at var(--magnet-hx, 50%) var(--magnet-hy, 50%),
+    var(--glint-icon),
+    transparent 60%
+  );
+  box-shadow: var(--shadow-icon-hover);
+  backdrop-filter: var(--blur-icon);
+}
+
+.astro-rail-button[data-active],
+.astro-rail-button[aria-pressed='true'] {
+  color: var(--clr-cyan);
+}
+
+.astro-rail-button[data-variant='transcript'][aria-expanded='true'] {
+  color: var(--clr-pink);
+  background-color: rgb(var(--rgb-pink-glass) / 0.16);
+}
+
+.astro-rail-button[data-variant='transcript'][aria-expanded='true'] > svg {
+  filter: var(--icon-glow-pink);
+}
+
+.astro-rail-button:focus-visible {
+  outline: var(--focus-outline);
+  outline-offset: var(--focus-offset);
+}
+
+.astro-rail-button:disabled,
+.astro-rail-button[aria-disabled='true'] {
+  opacity: calc(0.4 * var(--hud-in, 1));
+  cursor: not-allowed;
+}
+
+.astro-rail-button[hidden] {
+  display: none;
+}
+
+/* ---------- Flip-out labels (reference .fl) ---------- */
+.astro-rail-label,
+.astro-rail-flyout {
+  position: absolute;
+  top: 50%;
+  display: flex;
+  align-items: center;
+  gap: calc(var(--vz-flyout-gap) * var(--u));
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition:
+    transform var(--dur-label-out) var(--ease-in-quick),
+    opacity 0.2s ease 0.08s;
+}
+
+.astro-rail[data-side='left'] :is(.astro-rail-label, .astro-rail-flyout) {
+  left: 100%;
+  margin-left: calc(var(--vz-label-gap) * var(--u));
+  transform-origin: 0 50%;
+  transform: translateY(-50%) perspective(calc(var(--vz-label-perspective) * var(--u))) rotateY(calc(var(--vz-label-flip) * -1));
+}
+
+.astro-rail[data-side='right'] .astro-rail-label {
+  right: 100%;
+  margin-right: calc(var(--vz-label-gap) * var(--u));
+  flex-direction: row-reverse;
+  transform-origin: 100% 50%;
+  transform: translateY(-50%) perspective(calc(var(--vz-label-perspective) * var(--u))) rotateY(var(--vz-label-flip));
+}
+
+.astro-rail-slot:is([data-magnet='active'], [data-flash], :has(:focus-visible)) > :is(.astro-rail-label, .astro-rail-flyout) {
+  opacity: 1;
+  transform: translateY(-50%) perspective(calc(var(--vz-label-perspective) * var(--u))) rotateY(0deg);
+  transition:
+    transform var(--dur-label-in) var(--ease-label),
+    opacity 0.3s ease;
+}
+
+.astro-rail-slot:is([data-magnet='active'], [data-flash], :has(:focus-visible)) > .astro-rail-flyout {
+  pointer-events: auto;
+}
+
+/* A panel open on a rail takes the space its labels would use; a pressed right-rail control
+   folds its own label away until the pointer leaves (reference) */
+.astro-rail:has([data-panel-open]) .astro-rail-slot > :is(.astro-rail-label, .astro-rail-flyout),
+.astro-rail-slot[data-label-hidden] > .astro-rail-label {
+  opacity: 0;
+  transform: translateY(-50%) perspective(calc(var(--vz-label-perspective) * var(--u))) rotateY(var(--vz-label-flip));
+  transition:
+    transform var(--dur-label-out) var(--ease-in-quick),
+    opacity 0.2s ease;
+}
+
+/* Reference .tag */
+.astro-rail-label-text {
+  font-size: max(calc(var(--vz-label) * var(--u)), var(--text-2xs));
+  font-weight: var(--weight-hud);
+  letter-spacing: var(--tracking-tag);
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+  color: var(--clr-ice);
+}
+
+.astro-rail-label-text[data-variant='value'] {
+  min-width: calc(40 * var(--u));
+}
+
+.astro-rail-label-key {
+  font-family: var(--font-display);
+  font-size: max(calc(12 * var(--u)), var(--text-3xs));
+  font-weight: var(--weight-hud);
+  letter-spacing: 0.04em;
+  color: var(--clr-cyan);
+}
+
+/* ---------- Inline volume slider (reference .vs) ---------- */
+.astro-volume-slider {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: calc(var(--vz-vol-w) * var(--u));
+  height: calc(var(--vz-vol-h) * var(--u));
+  border-radius: calc(8 * var(--u));
+  cursor: pointer;
+  touch-action: none;
+}
+
+.astro-volume-slider-track {
+  position: relative;
+  width: 100%;
+  height: calc(var(--vz-vol-track) * var(--u));
+  background: var(--clr-ice-a22);
+  border-radius: var(--radius-pill);
+  box-shadow: inset 0 0 0 1px rgb(var(--rgb-white) / 0.25);
+}
+
+.astro-volume-slider-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: var(--media-slider-fill);
+  background: var(--clr-white);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-fill);
+}
+
+.astro-volume-slider-thumb {
+  position: absolute;
+  top: 50%;
+  left: var(--media-slider-fill);
+  width: calc(var(--vz-vol-knob) * var(--u));
+  height: calc(var(--vz-vol-knob) * var(--u));
+  background: var(--clr-white);
+  border-radius: 50%;
+  box-shadow: var(--shadow-knob);
+  translate: -50% -50%;
+}
+
+.astro-volume-slider-thumb:focus-visible {
+  outline: var(--focus-outline);
+  outline-offset: var(--focus-offset);
+}
+
+/* ---------- Portrait players (AstroSkin.css, Figma 402 × 310): flat rails centred on the picture ---------- */
+@container astro (max-width: 768px) and (aspect-ratio <= 4 / 3) and (min-height: 261px) {
+  .astro-rail {
+    top: var(--pic-y);
+  }
+}
+
+/* ---------- Phone players: portrait and short landscape ----------
+ * While a panel, the transcript or the volume readout is open, its control keeps a cyan disc and
+ * glyph, every other control and the other rail's arc step back to 0.3 (the deck and title make way,
+ * AstroSkin.css). Volume needs no panel: its flyout (the slider and level) shows over the middle of the
+ * picture, from the same triggers as on the desktop visor (hover, focus, a volume change, a drag).
+ */
+@container astro ((max-width: 768px) and (aspect-ratio <= 4 / 3) and (min-height: 261px)) or ((aspect-ratio > 4 / 3) and (max-height: 460px) and (min-height: 261px)) {
+  .astro-rail-slot,
+  .astro-rail-arc {
+    transition: opacity 0.3s ease;
+  }
+
+  .astro:has(
+      .astro-hud-popup[data-open]:not([data-ending-style]),
+      .astro-transcript[data-open],
+      [data-flash] > .astro-rail-flyout,
+      [data-magnet='active'] > .astro-rail-flyout,
+      .astro-rail-button:focus-visible ~ .astro-rail-flyout,
+      .astro-rail-flyout :focus-visible,
+      .astro-volume-slider[data-dragging]
+    )
+    .astro-rail-slot:not(
+      :has(
+          [data-panel-open],
+          [aria-expanded='true'],
+          > .astro-rail-button:focus-visible ~ .astro-rail-flyout,
+          .astro-rail-flyout :focus-visible,
+          .astro-volume-slider[data-dragging]
+        )
+    ):not([data-flash]:has(> .astro-rail-flyout)):not([data-magnet='active']:has(> .astro-rail-flyout)) {
+    opacity: var(--vz-portrait-dim);
+  }
+
+  .astro:has(
+      .astro-hud-popup[data-open]:not([data-ending-style]),
+      .astro-transcript[data-open],
+      [data-flash] > .astro-rail-flyout,
+      [data-magnet='active'] > .astro-rail-flyout,
+      .astro-rail-button:focus-visible ~ .astro-rail-flyout,
+      .astro-rail-flyout :focus-visible,
+      .astro-volume-slider[data-dragging]
+    )
+    .astro-rail:not(
+      :has(
+          [data-panel-open],
+          [aria-expanded='true'],
+          [data-flash] > .astro-rail-flyout,
+          [data-magnet='active'] > .astro-rail-flyout,
+          .astro-rail-button:focus-visible ~ .astro-rail-flyout,
+          .astro-rail-flyout :focus-visible,
+          .astro-volume-slider[data-dragging]
+        )
+    )
+    .astro-rail-arc {
+    opacity: calc(var(--hud-in, 1) * var(--vz-portrait-dim));
+  }
+
+  /* The open control: a flat cyan disc, no glass (the transcript's too — no pink X here) */
+  .astro-rail-slot .astro-rail-button:is([aria-expanded='true'], [data-panel-open]),
+  .astro-rail-slot:is([data-flash], [data-magnet='active']) > .astro-rail-button:has(~ .astro-rail-flyout),
+  .astro-rail-slot:has(.astro-rail-flyout :focus-visible, .astro-volume-slider[data-dragging]) > .astro-rail-button,
+  .astro-rail-slot > .astro-rail-button:focus-visible:has(~ .astro-rail-flyout) {
+    color: var(--clr-glow);
+    background-color: var(--surface-portrait-active);
+    background-image: none;
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+
+  .astro-rail-slot .astro-rail-button[aria-expanded='true'] > svg {
+    filter: var(--icon-glow);
+  }
+
+  .astro-controls .astro-rail-slot .astro-rail-button[aria-expanded='true'] > [data-icon='transcript'] {
+    animation: none;
+  }
+
+  .astro-controls .astro-rail-button[aria-expanded='true'] > [data-icon='transcript'] [data-line='1'] {
+    transform: translateY(-25%);
+  }
+
+  .astro-controls .astro-rail-button[aria-expanded='true'] > [data-icon='transcript'] [data-line='3'] {
+    transform: translateY(25%);
+  }
+
+  .astro-controls .astro-rail-button[aria-expanded='true'] > [data-icon='transcript'] :is([data-line='2'], [data-line='4']) {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* Volume readout: the flyout leaves its slot (static) and is placed on the rail's box — the level
+     over the slider, centred on the picture, 70 design px below its top */
+  .astro-rail-slot:has(> .astro-rail-flyout) {
+    position: static;
+  }
+
+  .astro-rail .astro-rail-slot > .astro-rail-flyout {
+    top: calc(var(--vz-rail-h) * var(--u) / 2 - var(--pic-half) + var(--vz-portrait-vol-top) * var(--u));
+    left: calc(50cqi - var(--vz-rail-inset) * var(--u));
+    flex-direction: column-reverse;
+    gap: calc(var(--vz-portrait-vol-gap) * var(--u));
+    margin: 0;
+    translate: -50% 0;
+    transform: scale(0.96);
+    transition:
+      opacity 0.25s ease,
+      transform 0.3s var(--ease-out);
+  }
+
+  .astro-rail .astro-rail-slot:is([data-magnet='active'], [data-flash], :has(:focus-visible)) > .astro-rail-flyout,
+  .astro-rail .astro-rail-slot:has(.astro-volume-slider[data-dragging]) > .astro-rail-flyout {
+    pointer-events: auto;
+    opacity: 1;
+    transform: none;
+  }
+
+  .astro-rail-flyout > .astro-rail-label-text[data-variant='value'] {
+    min-width: 0;
+    font-size: calc(var(--vz-portrait-vol-num) * var(--u));
+    font-weight: 600;
+    line-height: 1.05;
+    letter-spacing: var(--tracking-display);
+    text-transform: none;
+    color: var(--clr-white);
+  }
+
+  .astro-rail-flyout > .astro-volume-slider {
+    box-sizing: border-box;
+    width: calc(var(--vz-portrait-vol-w) * var(--u));
+    height: calc(var(--vz-portrait-vol-h) * var(--u));
+    padding-inline: calc(var(--vz-portrait-vol-pad) * var(--u));
+  }
+
+  .astro-rail-flyout .astro-volume-slider-track {
+    height: calc(var(--vz-portrait-vol-track) * var(--u));
+    background: var(--track-portrait-vol);
+    box-shadow: inset 0 0 0 1px var(--clr-white);
+  }
+
+  .astro-rail-flyout .astro-volume-slider-fill {
+    box-shadow: var(--glow-cyan);
+  }
+
+  .astro-rail-flyout .astro-volume-slider-thumb {
+    width: calc(var(--vz-portrait-vol-knob) * var(--u));
+    height: calc(var(--vz-portrait-vol-knob) * var(--u));
+    box-shadow: var(--glow-cyan-strong);
+  }
+}
+
+/* Landscape phones keep the turned visor rails, but they turn flat (on the visor's own transition)
+   while an overlay is up, as the portrait rails are: the volume readout is drawn in its rail's plane,
+   so only a flat rail lays it flat on the picture. The readout keeps the portrait offset from the
+   picture's centre (the rail's centre here) instead of hanging from the picture's top. */
+@container astro (aspect-ratio > 4 / 3) and (max-height: 460px) and (min-height: 261px) {
+  .astro:has(
+      .astro-hud-popup[data-open]:not([data-ending-style]),
+      .astro-transcript[data-open],
+      [data-flash] > .astro-rail-flyout,
+      [data-magnet='active'] > .astro-rail-flyout,
+      .astro-rail-button:focus-visible ~ .astro-rail-flyout,
+      .astro-rail-flyout :focus-visible,
+      .astro-volume-slider[data-dragging]
+    )
+    .astro-rail {
+    --vz-rail-tilt: 0deg;
+  }
+
+  .astro-rail .astro-rail-slot > .astro-rail-flyout {
+    top: calc((var(--vz-rail-h) / 2 - var(--vz-portrait-pic-half) + var(--vz-portrait-vol-top)) * var(--u));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @container astro ((max-width: 768px) and (aspect-ratio <= 4 / 3) and (min-height: 261px)) or ((aspect-ratio > 4 / 3) and (max-height: 460px) and (min-height: 261px)) {
+    .astro-rail .astro-rail-slot > .astro-rail-flyout,
+    .astro-rail .astro-rail-slot:is([data-magnet='active'], [data-flash], :has(:focus-visible)) > .astro-rail-flyout {
+      transform: none;
+      transition: opacity 0.2s ease;
+    }
+  }
+}
+
+/*
+ * Dock layout — tiny embeds (≤ 260 tall). Rails flatten into one row each side above the timeline;
+ * labels give way to space, the volume flyout opens upward. Phones keep the visor with side rails,
+ * scaled by --u (AstroSkin.css: landscape and portrait overrides) — the same gate is on the dock
+ * rules of the deck, top HUD, timeline, subtitles, network and transcript.
+ */
+@container astro (max-width: 768px) and (max-height: 260px) {
+  .astro-rail {
+    --rail-btn: 2.6rem;
+    --rail-icon: 1.3rem;
+    --zone: 0rem;
+    top: auto;
+    bottom: 3.9rem;
+    height: auto;
+    translate: none;
+  }
+
+  .astro-rail[data-side='left'] {
+    left: 3%;
+  }
+
+  .astro-rail[data-side='right'] {
+    right: 3%;
+  }
+
+  .astro-rail[data-side] {
+    transform: none;
+  }
+
+  .astro-rail-arc,
+  .astro-rail-label {
+    display: none;
+  }
+
+  .astro-rail-items {
+    flex-direction: row;
+    gap: 0.15rem;
+  }
+
+  .astro-rail[data-side='left'] .astro-rail-flyout,
+  .astro-rail-slot:is([data-magnet='active'], [data-flash], :has(:focus-visible)) > .astro-rail-flyout {
+    top: auto;
+    bottom: calc(100% + 0.4rem);
+    left: 0;
+    margin: 0;
+    padding: 0.35rem 0.7rem;
+    background: var(--glass-tip);
+    border-radius: var(--radius-pill);
+    backdrop-filter: var(--blur-tip);
+    transform: none;
+    --u: 0.0625rem; /* artboard 1:1 inside the compact flyout */
+  }
+}
+
+@container astro (max-height: 260px) {
+  .astro-rail {
+    --rail-btn: 2.5rem;
+    --rail-icon: 1.25rem;
+    --zone: 0rem;
+    top: auto;
+    bottom: 3.6rem;
+    height: auto;
+    translate: none;
+  }
+
+  .astro-rail[data-side='left'] {
+    left: 3%;
+  }
+
+  .astro-rail[data-side='right'] {
+    right: 3%;
+  }
+
+  .astro-rail[data-side] {
+    transform: none;
+  }
+
+  .astro-rail-arc,
+  .astro-rail-label {
+    display: none;
+  }
+
+  .astro-rail-items {
+    flex-direction: row;
+    gap: 0.15rem;
+  }
+
+  .astro-rail[data-side='left'] .astro-rail-flyout,
+  .astro-rail-slot:is([data-magnet='active'], [data-flash], :has(:focus-visible)) > .astro-rail-flyout {
+    top: auto;
+    bottom: calc(100% + 0.4rem);
+    left: 0;
+    margin: 0;
+    padding: 0.35rem 0.7rem;
+    background: var(--glass-tip);
+    border-radius: var(--radius-pill);
+    backdrop-filter: var(--blur-tip);
+    transform: none;
+    --u: 0.0625rem;
+  }
+}
+
+@container astro (max-width: 400px) and ((aspect-ratio > 4 / 3) or (max-height: 260px)) {
+  .astro-rail {
+    --rail-btn: 2.25rem;
+    --rail-icon: 1.15rem;
+  }
+
+  .astro-rail-items {
+    gap: 0;
+  }
+}
+
+@container astro (max-height: 260px) {
+  .astro-rail {
+    --rail-btn: 1.9rem;
+    --rail-icon: 1rem;
+    bottom: 2.9rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .astro-rail-arc-mark,
+  .astro-rail-label,
+  .astro-rail-flyout,
+  .astro-rail-slot:is([data-magnet='active'], [data-flash], :has(:focus-visible)) > :is(.astro-rail-label, .astro-rail-flyout),
+  .astro-rail:has([data-panel-open]) .astro-rail-slot > :is(.astro-rail-label, .astro-rail-flyout),
+  .astro-rail-slot[data-label-hidden] > .astro-rail-label {
+    transition: opacity 0.2s ease;
+  }
+}

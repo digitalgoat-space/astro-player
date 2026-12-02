@@ -1,0 +1,407 @@
+/*
+ * Full-screen transcript (reference .trx): a dark frosted pane over the picture and the visor,
+ * under the HUD. Lines are large (32), dim until spoken; the spoken one is white and glows.
+ */
+.astro-transcript {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-overlay);
+  pointer-events: none;
+  visibility: hidden;
+  transition: visibility 0s var(--dur-overlay);
+}
+
+.astro-transcript[data-open] {
+  visibility: visible;
+  transition: visibility 0s;
+}
+
+.astro-transcript-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgb(var(--rgb-night) / 0.42);
+  backdrop-filter: var(--blur-overlay);
+  opacity: 0;
+  transition: opacity var(--dur-overlay) ease;
+}
+
+.astro-transcript[data-open] .astro-transcript-backdrop {
+  opacity: 1;
+}
+
+.astro-transcript-list {
+  position: absolute;
+  /* bottom: above the deck that drops over the timeline (--trx-bottom, AstroSkin.css) */
+  inset: calc(var(--vz-trx-top) * var(--u)) calc(var(--vz-trx-side) * var(--u)) var(--trx-bottom);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  outline: none;
+  scrollbar-width: none;
+  mask-image: linear-gradient(transparent, var(--mask-opaque) 20%, var(--mask-opaque) 80%, transparent);
+  opacity: 0;
+  transform: translateY(calc(26 * var(--u)));
+  /* Mouse / pen drag scrolls the list (Transcript.tsx) */
+  cursor: grab;
+  transition:
+    opacity 0.45s ease,
+    transform 0.65s var(--ease-out);
+}
+
+.astro-transcript-list[data-dragging],
+.astro-transcript-list[data-dragging] .astro-transcript-line {
+  cursor: grabbing;
+  user-select: none;
+}
+
+.astro-transcript-list::-webkit-scrollbar {
+  display: none;
+}
+
+.astro-transcript[data-open] .astro-transcript-list {
+  pointer-events: auto;
+  opacity: 1;
+  transform: none;
+}
+
+.astro-transcript-pad {
+  height: 42%;
+}
+
+.astro-transcript-empty {
+  margin: 0;
+  font-size: max(calc(18 * var(--u)), var(--text-md));
+  color: var(--clr-ice-a60);
+}
+
+.astro-transcript-group {
+  padding: calc(4 * var(--u)) 0 calc(22 * var(--u));
+}
+
+.astro-transcript-group-head {
+  display: flex;
+  align-items: baseline;
+  gap: calc(10 * var(--u));
+  padding-bottom: calc(6 * var(--u));
+  font-size: max(calc(12 * var(--u)), var(--text-3xs));
+  font-weight: 600;
+}
+
+.astro-transcript-group-index {
+  letter-spacing: var(--tracking-wide);
+  color: var(--clr-cyan);
+}
+
+.astro-transcript-group-name {
+  letter-spacing: var(--tracking-group);
+  text-transform: uppercase;
+  color: var(--clr-cyan-bright);
+}
+
+.astro-transcript-group-range {
+  margin-left: calc(6 * var(--u));
+  font-weight: var(--weight-hud);
+  font-variant-numeric: tabular-nums;
+  color: var(--clr-group-range);
+}
+
+.astro-transcript-line {
+  display: flex;
+  align-items: baseline;
+  gap: calc(20 * var(--u));
+  width: 100%;
+  padding: calc(8 * var(--u)) 0;
+  font-family: var(--font-display);
+  font-size: max(calc(var(--vz-trx-line) * var(--u)), var(--text-lg));
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--clr-ice-a35);
+  text-align: left;
+  text-shadow: none;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  transform-origin: 0 50%;
+  transition:
+    color 0.4s ease,
+    transform 0.5s var(--ease-page),
+    text-shadow 0.4s ease;
+}
+
+.astro-transcript-line[data-state='past'] {
+  color: rgb(var(--rgb-ice) / 0.55);
+}
+
+.astro-transcript-line:hover {
+  color: rgb(var(--rgb-white) / 0.8);
+}
+
+.astro-transcript-line[data-state='active'] {
+  color: var(--clr-white);
+  text-shadow: var(--text-glow-line);
+  transform: scale(1.03);
+}
+
+.astro-transcript-line:focus-visible {
+  outline: var(--focus-outline);
+  outline-offset: calc(4 * var(--u));
+  border-radius: var(--radius-xs);
+}
+
+.astro-transcript-time {
+  flex-shrink: 0;
+  min-width: calc(48 * var(--u));
+  font-size: max(calc(13 * var(--u)), var(--text-2xs));
+  font-weight: var(--weight-hud);
+  font-variant-numeric: tabular-nums;
+  color: var(--clr-cyan);
+  opacity: 0.6;
+  transition: opacity 0.3s;
+}
+
+.astro-transcript-line[data-state='active'] .astro-transcript-time {
+  opacity: 1;
+  text-shadow: 0 0 8px rgb(var(--rgb-glow) / 0.85);
+}
+
+/* The sheet header (‹ TRANSCRIPT) exists on phone players only */
+.astro-transcript-head {
+  display: none;
+}
+
+/* ---------- Phone players: portrait and short landscape (AstroSkin.css, Figma 402 × 310) ----------
+ * The transcript opens over the picture like a rail panel (Panels.css): the same header at the picture's
+ * top, the list under it — chapter heads in small cyan caps, each line's time above its text. The
+ * backdrop only softens the picture; the deck and title make way and the other controls step back
+ * (AstroSkin.css, Rail.css).
+ */
+@container astro ((max-width: 768px) and (aspect-ratio <= 4 / 3) and (min-height: 261px)) or ((aspect-ratio > 4 / 3) and (max-height: 460px) and (min-height: 261px)) {
+  /* Sheet width the header and list are laid out on: the panels' in portrait, wider on landscape phones */
+  .astro-transcript {
+    --trx-sheet-w: var(--vz-portrait-sheet-w);
+  }
+
+  .astro-transcript-backdrop {
+    backdrop-filter: var(--blur-portrait-backdrop);
+  }
+
+  .astro-transcript-head {
+    position: absolute;
+    top: var(--sheet-top);
+    left: calc(50cqi - (var(--trx-sheet-w) / 2 - var(--vz-portrait-sheet-pad)) * var(--u));
+    display: flex;
+    align-items: center;
+    gap: calc(var(--vz-portrait-head-pad) * var(--u));
+    box-sizing: border-box;
+    width: calc((var(--trx-sheet-w) - 2 * var(--vz-portrait-sheet-pad)) * var(--u));
+    height: calc(var(--vz-portrait-head-bar) * var(--u));
+    padding-left: calc(var(--vz-portrait-head-pad) * var(--u));
+    background: var(--surface-portrait-head);
+    border-bottom: 1px solid var(--line-portrait-head);
+    backdrop-filter: var(--blur-portrait-head);
+    opacity: 0;
+    transition: opacity 0.45s ease;
+  }
+
+  /* Opening, header and lines start just after the deck and title begin to fade (AstroSkin.css),
+     so the two cross-fade */
+  .astro-transcript[data-open] .astro-transcript-head {
+    pointer-events: auto;
+    opacity: 1;
+    transition-delay: var(--delay-trx-open);
+  }
+
+  .astro-transcript[data-open] .astro-transcript-list {
+    transition-delay: var(--delay-trx-open);
+  }
+
+  .astro-transcript-head-back {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: max(calc(var(--vz-portrait-head-btn) * var(--u)), var(--size-target-min));
+    height: 100%;
+    padding: 0;
+    font-size: calc(var(--vz-portrait-head-icon) * var(--u));
+    color: var(--clr-glow);
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+  }
+
+  .astro-transcript-head-back > svg {
+    stroke-width: 2;
+  }
+
+  .astro-transcript-head-back:hover {
+    background: var(--glass-row-hover);
+  }
+
+  .astro-transcript-head-back:focus-visible {
+    outline: var(--focus-outline);
+    outline-offset: -2px;
+  }
+
+  .astro-transcript-head-title {
+    margin: 0;
+    font-size: calc(var(--vz-portrait-head-title) * var(--u));
+    font-weight: 600;
+    line-height: 1.27;
+    letter-spacing: var(--tracking-chapter);
+    text-transform: uppercase;
+    color: var(--clr-cyan);
+  }
+
+  /* 21 design px in from the sheet's left, down to 207 below the picture top; fades out at its foot.
+     The list starts right under the header, so rows scrolling up leave through a band below it: blurred
+     by ::before and faded by the mask, gone before the band's empty top (--trx-clear) reaches the header. */
+  .astro-transcript-list {
+    --trx-edge: calc(var(--vz-portrait-trx-fade) * var(--u));
+    --trx-clear: calc(var(--vz-portrait-trx-clear) * var(--u));
+    inset: calc(var(--sheet-top) + var(--vz-portrait-head-bar) * var(--u)) auto auto
+      calc(50cqi + (var(--vz-portrait-trx-left) - var(--trx-sheet-w) / 2) * var(--u));
+    /* runs to the sheet's right edge (portrait: --vz-portrait-trx-w) */
+    width: calc((var(--trx-sheet-w) - var(--vz-portrait-trx-left)) * var(--u));
+    /* the foot stays 207 design px below the picture top when the header rises into the strip */
+    height: calc((var(--vz-portrait-trx-bottom) - var(--vz-portrait-head-bar)) * var(--u) + var(--pic-top) - var(--sheet-top));
+    mask-image: linear-gradient(
+      transparent var(--trx-clear),
+      var(--mask-opaque) var(--trx-edge),
+      var(--mask-opaque) 80%,
+      transparent
+    );
+  }
+
+  /* Progressive blur over the top band: stuck to the list's top, taking no room (negative margin) */
+  .astro-transcript-list::before {
+    content: '';
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: block;
+    height: var(--trx-edge);
+    margin-bottom: calc(-1 * var(--trx-edge));
+    pointer-events: none;
+    backdrop-filter: var(--blur-portrait-trx-edge);
+    mask-image: linear-gradient(var(--mask-opaque), transparent);
+  }
+
+  .astro-transcript-group {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--vz-portrait-trx-gap) * var(--u));
+    padding: 0 0 calc(var(--vz-portrait-trx-group-gap) * var(--u));
+  }
+
+  .astro-transcript-group-head {
+    gap: 0.5em;
+    padding: 0;
+    font-size: calc(var(--vz-portrait-trx-head) * var(--u));
+    line-height: 1.25;
+    text-transform: uppercase;
+    text-shadow: var(--glow-cyan);
+  }
+
+  .astro-transcript-group-index,
+  .astro-transcript-group-name {
+    letter-spacing: var(--tracking-chapter);
+    color: var(--clr-cyan);
+  }
+
+  .astro-transcript-group-range {
+    margin-left: calc(var(--vz-portrait-trx-head-gap) * var(--u) - 0.5em);
+    font-weight: 600;
+    letter-spacing: var(--tracking-tag);
+    color: var(--clr-cyan);
+  }
+
+  .astro-transcript-line {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+    padding: 0;
+    font-size: max(calc(var(--vz-portrait-trx-line) * var(--u)), var(--text-sm));
+    font-weight: 600;
+    line-height: 1.25;
+    letter-spacing: var(--tracking-display);
+  }
+
+  .astro-transcript-line[data-state='active'] {
+    text-shadow: var(--glow-cyan-strong);
+    transform: none;
+  }
+
+  .astro-transcript-time {
+    min-width: 0;
+    font-size: calc(var(--vz-portrait-trx-time) * var(--u));
+    line-height: 1.33;
+    letter-spacing: var(--tracking-mono);
+    text-shadow: var(--glow-cyan);
+  }
+
+  /* An open rail panel lies over the picture on this same backdrop (Panels.css): the backdrop comes up
+     for it; an open transcript's header and lines step aside until the panel closes */
+  .astro:has(.astro-hud-popup[data-open]:not([data-ending-style])) .astro-transcript {
+    visibility: visible;
+    transition: visibility 0s;
+  }
+
+  .astro:has(.astro-hud-popup[data-open]:not([data-ending-style])) .astro-transcript-backdrop {
+    opacity: 1;
+  }
+
+  .astro:has(.astro-hud-popup[data-open]:not([data-ending-style])) :is(.astro-transcript-list, .astro-transcript-head) {
+    pointer-events: none;
+    opacity: 0;
+  }
+}
+
+/* Landscape phones: the list runs down to the panel sheets' foot, just above the timeline (--sheet-end,
+   AstroSkin.css) */
+@container astro (aspect-ratio > 4 / 3) and (max-height: 460px) and (min-height: 261px) {
+  .astro-transcript {
+    --trx-sheet-w: var(--vz-phone-trx-sheet-w);
+  }
+
+  .astro-transcript-list {
+    height: calc(var(--sheet-end) - var(--sheet-top) - var(--vz-portrait-head-bar) * var(--u));
+  }
+}
+
+/* Dock layouts (tiny embeds): the list uses the width, clear of the bottom dock */
+@container astro (max-width: 768px) and (max-height: 260px) {
+  .astro-transcript-list {
+    inset: 3.2rem 6% 10.5rem; /* clear of the deck above the rail dock */
+  }
+
+  .astro-transcript-line {
+    gap: 0.75rem;
+    font-size: clamp(1rem, 4.6cqi, 1.5rem);
+  }
+}
+
+@container astro (max-height: 260px) {
+  .astro-transcript-list {
+    inset: 2.4rem 8% 9.75rem;
+  }
+
+  .astro-transcript-line {
+    font-size: clamp(0.95rem, 5cqb, 1.4rem);
+  }
+}
+
+/* Tiny embeds: no room for the deck, which fades out instead (AstroSkin.css) */
+@container astro (max-height: 260px) {
+  .astro-transcript-list {
+    inset: 2.4rem 8% 6.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .astro-transcript-list,
+  .astro-transcript-backdrop,
+  .astro-transcript-line,
+  .astro-transcript-line[data-state='active'] {
+    transform: none;
+    transition: opacity 0.2s ease;
+  }
+}

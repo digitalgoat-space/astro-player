@@ -1,0 +1,537 @@
+/*
+ * Icon micro-interactions (Visor HUD reference): each runs once while the control's hover
+ * zone (magnet.ts) is hovered or holds keyboard focus. Geometry is untouched at rest.
+ * Lengths in transforms are percentages of the 24-unit view box (transform-box: view-box).
+ */
+:where(.astro-player) :is([data-icon-anim='draw'], [data-icon-anim='draw-line'], [data-icon-anim='draw-x'], [data-icon-anim='draw-box']) {
+  stroke-dasharray: 1;
+}
+
+.astro-icon-glyph-text {
+  font-family: var(--font-display);
+}
+
+:where(.astro-player) [data-icon-anim='needle'] {
+  transform-box: view-box;
+  transform-origin: 50% 54.1667%; /* the dial centre (12, 13) */
+}
+
+:where(.astro-player) :is([data-icon-anim='nudge'], [data-icon-anim^='corner'], [data-icon-anim^='fade']) {
+  transform-box: view-box;
+}
+
+:where(.astro-player) [data-icon-anim='shake'] {
+  transform-box: fill-box;
+  transform-origin: 100% 50%;
+}
+
+:where(.astro-player) :is([data-icon-anim='pop'], [data-icon-anim='eq'], [data-icon-anim='moon']) {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+
+:where(.astro-player) [data-icon-anim='rays'] {
+  transform-box: view-box;
+  transform-origin: 50% 50%;
+}
+
+/* Loop arrowheads: fallback placement on the two gaps of the loop path */
+:where(.astro-player) [data-icon-anim='lap-1'] {
+  transform-box: view-box;
+  translate: 66.6667% 25%;
+}
+
+:where(.astro-player) [data-icon-anim='lap-2'] {
+  transform-box: view-box;
+  translate: 33.3333% 75%;
+  rotate: 180deg;
+}
+
+@supports (offset-path: path('M0 0')) {
+  :where(.astro-player) :is([data-icon-anim='lap-1'], [data-icon-anim='lap-2']) {
+    translate: none;
+    rotate: none;
+    transform-box: fill-box;
+    offset-anchor: center;
+    offset-rotate: auto;
+    offset-path: path('M4 12V11A5 5 0 0 1 9 6H17A3 3 0 0 1 20 9V13A5 5 0 0 1 15 18H7A3 3 0 0 1 4 15Z');
+  }
+
+  :where(.astro-player) [data-icon-anim='lap-1'] {
+    offset-distance: 32.27%;
+  }
+
+  :where(.astro-player) [data-icon-anim='lap-2'] {
+    offset-distance: 82.27%;
+  }
+
+  :where(.astro-player) [data-magnet]:is(:hover, :has(:focus-visible)) [data-icon-anim='snake'] {
+    animation: icon-snake 1.15s var(--ease-loop) both;
+  }
+
+  :where(.astro-player) [data-magnet]:is(:hover, :has(:focus-visible)) [data-icon-anim='lap-1'] {
+    animation: icon-lap-1 1.15s var(--ease-loop) both;
+  }
+
+  :where(.astro-player) [data-magnet]:is(:hover, :has(:focus-visible)) [data-icon-anim='lap-2'] {
+    animation: icon-lap-2 1.15s var(--ease-loop) both;
+  }
+}
+
+/* ---------- Transcript lines ⇄ close X (reference .tl) ---------- */
+:where(.astro-player) [data-icon='transcript'] [data-line] {
+  transform-box: view-box;
+  transform-origin: 50% 50%;
+  transition:
+    transform 0.5s var(--ease-line),
+    opacity 0.25s ease;
+}
+
+:where(.astro-player) [data-icon='transcript'] [data-line='1'] {
+  transform: translateY(-25%);
+}
+
+:where(.astro-player) [data-icon='transcript'] [data-line='3'] {
+  transform: translateY(25%);
+}
+
+:where(.astro-player) [aria-expanded='true'] > [data-icon='transcript'] [data-line='1'] {
+  transform: rotate(45deg) scaleX(0.86);
+}
+
+:where(.astro-player) [aria-expanded='true'] > [data-icon='transcript'] [data-line='3'] {
+  transform: rotate(-45deg) scaleX(0.86);
+}
+
+:where(.astro-player) [aria-expanded='true'] > [data-icon='transcript'] :is([data-line='2'], [data-line='4']) {
+  opacity: 0;
+  transform: scaleX(0.2);
+}
+
+/* ---------- Picture-in-picture: the mini window, filled while PiP is on ---------- */
+:where(.astro-player) [data-icon='pip'] [data-icon-anim='pip-win'] {
+  fill: currentColor;
+  fill-opacity: 0.32;
+  transform-box: view-box;
+  transform-origin: 77.0833% 68.75%; /* the window's bottom-right corner (18.5, 16.5): it grows from there */
+  transition: fill-opacity 0.3s ease;
+}
+
+:where(.astro-player) [data-icon='pip'] [data-icon-anim='pip-arrow'] {
+  transform-box: view-box;
+}
+
+:where(.astro-player) [data-active] > [data-icon='pip'] [data-icon-anim='pip-win'] {
+  fill-opacity: 0.9;
+}
+
+/* ---------- Hover / focus animations ---------- */
+:where(.astro-player) [data-magnet]:is(:hover, :has(:focus-visible)) [data-icon-anim='draw'] {
+  animation: icon-draw 0.4s var(--ease-icon) var(--icon-delay, 0s) both;
+}
+
+/* The second volume wave runs a little longer, as in the reference */
+:where(.astro-player) [data-magnet]:is(:hover, :has(:focus-visible)) [data-icon-anim='draw'][style] {
+  animation-duration: 0.45s;
+}
+
+:where(.astro-player) [data-magnet]:is(:hover, :has(:focus-visible)) [data-icon-anim='shake'] {
+  animation: icon-shake 0.55s var(--ease-icon) both;
+}
+
+:where(.astro-player) [data-magnet]:is(:hover, :has(:focus-visible)) [data-icon-anim='pop'] {
+  animation: icon-pop 0.5s var(--ease-icon) 0.05s both;
+}
+
+:where(.astro-player) [data-magnet]:is(:hover, :has(:focus-visible)) [data-icon-anim='draw-x'] {
+  animation: icon-draw 0.3s var(--ease-icon) var(--icon-delay, 0s) both;
+}
+
+:where(.astro-player) [data-magnet]:is(:hover, :has(:focus-visible)) [data-icon-anim='needle'] {
+  animation: icon-spin 0.9s var(--ease-icon) both;
+}
+
+:where(.astro-player) [data-magnet]:is(:hover, :has(:focus-visible)) [data-icon-anim='gear'] {
+  animation: icon-gear 0.8s var(--ease-icon) both;
+}
+
+:where(.astro-player) [data-magnet]:is(:hover, :has(:focus-visible)) [data-icon-anim='draw-box'] {
+  animation: icon-draw 0.6s var(--ease-draw) both;
+}
+
+:where(.astro-player) [data-magnet]:is(:hover, :has(:focus-visible)) [data-icon-anim='fade'] {
+  animation: icon-fade-up 0.3s ease-out 0.35s both;
+}
+
+:where(.astro-player) [data-magnet]:is(:hover, :has(:focus-visible)) [data-icon-anim='fade-1'] {
+  animation: icon-fade-up 0.25s ease-out 0.3s both;
+}
+
+:where(.astro-player) [data-magnet]:is(:hover, :has(:focus-visible)) [data-icon-anim='fade-2'] {
+  animation: icon-fade-up 0.25s ease-out 0.45s both;
+}
+
+:where(.astro-player) [data-magnet]:is(:hover, :has(:focus-visible)) [data-icon-anim='draw-line'] {
+  animation: icon-draw 0.3s ease-out var(--icon-delay, 0s) both;
+}
+
+:where(.astro-player) [data-magnet]:is(:hover, :has(:focus-visible)) [data-icon-anim='nudge'] {
+  animation: icon-nudge 0.5s ease-in-out 0.1s both;
+}
+
+:where(.astro-player) [data-magnet]:is(:hover, :has(:focus-visible)) [data-icon-anim='corner-1'] {
+  animation: icon-corner-1 0.65s var(--ease-icon) both;
+}
+
+:where(.astro-player) [data-magnet]:is(:hover, :has(:focus-visible)) [data-icon-anim='corner-2'] {
+  animation: icon-corner-2 0.65s var(--ease-icon) 0.05s both;
+}
+
+:where(.astro-player) [data-magnet]:is(:hover, :has(:focus-visible)) [data-icon-anim='corner-3'] {
+  animation: icon-corner-3 0.65s var(--ease-icon) 0.1s both;
+}
+
+:where(.astro-player) [data-magnet]:is(:hover, :has(:focus-visible)) [data-icon-anim='corner-4'] {
+  animation: icon-corner-4 0.65s var(--ease-icon) 0.15s both;
+}
+
+:where(.astro-player) [data-magnet]:is(:hover, :has(:focus-visible)) [data-icon-anim='pip-win'] {
+  animation: icon-pip-win 0.62s var(--ease-pip) 0.12s both;
+}
+
+:where(.astro-player) [data-magnet]:is(:hover, :has(:focus-visible)) [data-icon-anim='pip-arrow'] {
+  animation: icon-pip-arrow 0.6s ease-in-out 0.05s both;
+}
+
+/* Settings rows (SettingsPanel): run as the rows appear inside the hovered / focused settings zone */
+:where(.astro-player) [data-magnet]:is(:hover, :has(:focus-visible)) [data-icon-anim='eq'] {
+  animation: icon-eq 0.7s var(--ease-icon) var(--icon-delay, 0s) both;
+}
+
+:where(.astro-player) [data-magnet]:is(:hover, :has(:focus-visible)) [data-icon-anim='rays'] {
+  animation: icon-rays 0.75s var(--ease-icon) 0.15s both;
+}
+
+:where(.astro-player) [data-magnet]:is(:hover, :has(:focus-visible)) [data-icon-anim='moon'] {
+  animation: icon-moon 0.9s var(--ease-icon) both;
+}
+
+/*
+ * The rows mount as the panel opens, and the panel is still transparent for the first ~0.75 s of a
+ * first open (measured in Chromium): the glyphs wait for it to fade in and run slower than on the
+ * rails, then cascade down the rows, one short step each (--row-i, set per row in SettingsPanel),
+ * without waiting for the row above to finish. Loop keeps its own durations.
+ */
+:where(.astro-player) [data-magnet]:is(:hover, :has(:focus-visible)) .astro-panel-row-glyph [data-icon-anim] {
+  animation-delay: calc(
+    var(--dur-panel-glyph-lead) + var(--row-i, 0) * var(--dur-panel-glyph-step) + var(--icon-delay, 0s)
+  );
+}
+
+:where(.astro-player) [data-magnet]:is(:hover, :has(:focus-visible)) .astro-panel-row-glyph :is([data-icon-anim='eq'], [data-icon-anim='rays']) {
+  animation-duration: 0.9s;
+}
+
+:where(.astro-player) [data-magnet]:is(:hover, :has(:focus-visible)) .astro-panel-row-glyph [data-icon-anim='moon'] {
+  animation-duration: 1.1s;
+}
+
+:where(.astro-player) [data-magnet]:is(:hover, :has(:focus-visible)) .astro-panel-row-glyph [data-icon-anim='draw'] {
+  animation-duration: 0.65s;
+}
+
+:where(.astro-player) [data-magnet]:is(:hover, :has(:focus-visible)) .astro-panel-row-glyph [data-icon-anim='draw-box'] {
+  animation-duration: 0.8s;
+}
+
+:where(.astro-player) [data-magnet]:is(:hover, :has(:focus-visible)) .astro-panel-row-glyph [data-icon-anim='draw-line'] {
+  animation-duration: 0.5s;
+}
+
+/* Open transcript: the X spins a quarter turn on hover instead of the lines drawing */
+:where(.astro-player) [data-magnet]:is(:hover, :has(:focus-visible)) [aria-expanded='true'] > [data-icon='transcript'] {
+  animation: icon-x-spin 0.55s var(--ease-icon) both;
+}
+
+:where(.astro-player) [data-magnet]:is(:hover, :has(:focus-visible)) [aria-expanded='true'] > [data-icon='transcript'] [data-icon-anim] {
+  animation: none;
+}
+
+@keyframes icon-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes icon-spin {
+  0% {
+    rotate: 0deg;
+  }
+  78% {
+    rotate: 380deg;
+  }
+  100% {
+    rotate: 360deg;
+  }
+}
+
+@keyframes icon-gear {
+  0% {
+    rotate: 0deg;
+  }
+  80% {
+    rotate: 190deg;
+  }
+  100% {
+    rotate: 180deg;
+  }
+}
+
+@keyframes icon-x-spin {
+  0% {
+    rotate: 0deg;
+  }
+  70% {
+    rotate: 100deg;
+  }
+  100% {
+    rotate: 90deg;
+  }
+}
+
+@keyframes icon-nudge {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  45% {
+    translate: 12.5% 0; /* 3 units */
+  }
+}
+
+@keyframes icon-fade-up {
+  from {
+    opacity: 0;
+    translate: 0 8.3333%; /* 2 units */
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes icon-shake {
+  0%,
+  100% {
+    rotate: 0deg;
+    translate: 0 0;
+  }
+  18% {
+    rotate: -9deg;
+    translate: -0.6% 0;
+  }
+  36% {
+    rotate: 7deg;
+    translate: 0 0;
+  }
+  54% {
+    rotate: -4deg;
+  }
+  72% {
+    rotate: 2deg;
+  }
+}
+
+@keyframes icon-pop {
+  0% {
+    scale: 0.55;
+    rotate: -90deg;
+    opacity: 0.2;
+  }
+  60% {
+    scale: 1.18;
+    rotate: 8deg;
+    opacity: 1;
+  }
+  100% {
+    scale: 1;
+    rotate: 0deg;
+    opacity: 1;
+  }
+}
+
+/* Corners spring 2.5 units outward along their diagonal */
+@keyframes icon-corner-1 {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  45% {
+    translate: -10.4167% -10.4167%;
+  }
+}
+
+@keyframes icon-corner-2 {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  45% {
+    translate: 10.4167% -10.4167%;
+  }
+}
+
+@keyframes icon-corner-3 {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  45% {
+    translate: 10.4167% 10.4167%;
+  }
+}
+
+@keyframes icon-corner-4 {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  45% {
+    translate: -10.4167% 10.4167%;
+  }
+}
+
+@keyframes icon-snake {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: -100;
+  }
+}
+
+@keyframes icon-lap-1 {
+  from {
+    offset-distance: 32.27%;
+  }
+  to {
+    offset-distance: 132.27%;
+  }
+}
+
+@keyframes icon-lap-2 {
+  from {
+    offset-distance: 82.27%;
+  }
+  to {
+    offset-distance: 182.27%;
+  }
+}
+
+/* The mini window lands in its corner from twice its size (5.5 / 4.5 units up-left), overshooting a touch */
+@keyframes icon-pip-win {
+  0% {
+    translate: -22.9167% -18.75%;
+    scale: 1.95;
+    opacity: 0.1;
+  }
+  55% {
+    opacity: 1;
+  }
+  78% {
+    translate: 2.0833% 1.6667%;
+    scale: 0.94;
+  }
+  100% {
+    translate: 0 0;
+    scale: 1;
+    opacity: 1;
+  }
+}
+
+/* Meter bars jump, dip and settle back to their level */
+@keyframes icon-eq {
+  0%,
+  100% {
+    scale: 1 1;
+  }
+  30% {
+    scale: 1 1.7;
+  }
+  60% {
+    scale: 1 0.55;
+  }
+  80% {
+    scale: 1 1.12;
+  }
+}
+
+/* Glow rays flare out from the screen's centre, turning an eighth into place */
+@keyframes icon-rays {
+  0% {
+    opacity: 0;
+    scale: 0.45;
+    rotate: -45deg;
+  }
+  65% {
+    opacity: 1;
+    scale: 1.12;
+    rotate: 4deg;
+  }
+  100% {
+    opacity: 1;
+    scale: 1;
+    rotate: 0deg;
+  }
+}
+
+/* The crescent swings in from a tilt and rocks to rest */
+@keyframes icon-moon {
+  0% {
+    rotate: -50deg;
+    scale: 0.7;
+    opacity: 0.3;
+  }
+  55% {
+    rotate: 12deg;
+    scale: 1.05;
+    opacity: 1;
+  }
+  80% {
+    rotate: -4deg;
+    scale: 1;
+  }
+  100% {
+    rotate: 0deg;
+    scale: 1;
+    opacity: 1;
+  }
+}
+
+/* The arrow nudges 1.7 units toward the window */
+@keyframes icon-pip-arrow {
+  0%,
+  100% {
+    translate: 0 0;
+    opacity: 0.55;
+  }
+  50% {
+    translate: 7.0833% 7.0833%;
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(.astro-player) [data-magnet]:is(:hover, :has(:focus-visible)) [data-icon-anim],
+  :where(.astro-player) [data-magnet]:is(:hover, :has(:focus-visible)) [aria-expanded='true'] > [data-icon='transcript'] {
+    animation: none;
+  }
+
+  :where(.astro-player) [data-icon='transcript'] [data-line],
+  :where(.astro-player) [data-icon='pip'] [data-icon-anim='pip-win'] {
+    transition: none;
+  }
+}

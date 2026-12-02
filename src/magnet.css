@@ -1,0 +1,39 @@
+/*
+ * Magnetic "liquid glass" hover (Visor HUD). magnet.ts marks the fixed hover zone with
+ * data-magnet="idle | active" and writes --magnet-* variables; the zone's direct child
+ * button leans (reach set per control with --magnet-reach), stretches and catches a glint.
+ * Following is quick; the release is an elastic spring (reference: .16s / .75s).
+ */
+:where(.astro-player) [data-magnet] > button {
+  transition-property: transform, background-color, background-image, box-shadow, border-color, color, backdrop-filter;
+  transition-duration: var(--dur-magnet-release), 0.4s, 0.4s, 0.25s, 0.25s, var(--dur-fast), 0.25s;
+  transition-timing-function: var(--ease-spring), ease, ease, ease, ease, ease, ease;
+}
+
+:where(.astro-player) [data-magnet='active'] > button {
+  transform: translate(
+      calc(var(--magnet-x, 0) * var(--magnet-reach, calc(var(--vz-magnet-rail) * var(--u)))),
+      calc(var(--magnet-y, 0) * var(--magnet-reach, calc(var(--vz-magnet-rail) * var(--u))))
+    )
+    matrix(var(--magnet-a, 1), var(--magnet-b, 0), var(--magnet-b, 0), var(--magnet-d, 1), 0, 0);
+  transition-duration: var(--dur-magnet-follow), 0.2s, 0.2s, 0.25s, 0.25s, var(--dur-fast), 0.25s;
+  transition-timing-function: var(--ease-magnet), ease, ease, ease, ease, ease, ease;
+}
+
+/* Glyph parallax: the content drifts 7 artboard px further than its glass */
+:where(.astro-player) [data-magnet] > button > :is(svg, span) {
+  transition: translate var(--dur-magnet-release) var(--ease-spring);
+}
+
+:where(.astro-player) [data-magnet='active'] > button > :is(svg, span) {
+  translate: calc(var(--magnet-x, 0) * var(--vz-parallax) * var(--u)) calc(var(--magnet-y, 0) * var(--vz-parallax) * var(--u));
+  transition: translate var(--dur-magnet-follow) var(--ease-magnet);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(.astro-player) [data-magnet='active'] > button,
+  :where(.astro-player) [data-magnet='active'] > button > :is(svg, span) {
+    transform: none;
+    translate: none;
+  }
+}

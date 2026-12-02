@@ -1,0 +1,289 @@
+/*
+ * Visor HUD readouts shown while the HUD is hidden: volume (reference .osd: left of centre,
+ * 80 in, on its own 3D plane, rolling digits) and seek (reference .sosd: chevrons + amount on
+ * the side of travel). Never interactive.
+ */
+.astro-volume-osd,
+.astro-seek-osd {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-osd);
+  pointer-events: none;
+  perspective: calc(var(--vz-perspective) * var(--u));
+  perspective-origin: 50% 50%;
+  color: var(--clr-ice);
+  text-shadow: var(--text-glow);
+}
+
+.astro-volume-osd-panel {
+  position: absolute;
+  top: 50%;
+  left: calc(var(--vz-osd-left) * var(--u));
+  display: flex;
+  align-items: center;
+  gap: calc(var(--vz-osd-gap) * var(--u));
+  height: calc(var(--vz-osd-h) * var(--u));
+  translate: 0 -50%;
+  transform-origin: 0 50%;
+  opacity: 0;
+  filter: var(--blur-visor-hide);
+  transform: translateX(calc(var(--vz-hide-osd) * var(--u) * -1)) rotateY(var(--vz-hide-osd-tilt));
+  transition:
+    transform var(--dur-osd) var(--ease-out),
+    opacity var(--dur-osd-fade) ease,
+    filter var(--dur-osd-fade) ease;
+}
+
+.astro-volume-osd-panel[data-visible] {
+  opacity: 1;
+  filter: none;
+  transform: rotateY(var(--vz-osd-tilt));
+}
+
+/* Soft dark pool behind the readout */
+.astro-volume-osd-scrim {
+  position: absolute;
+  top: calc(-60 * var(--u));
+  left: calc(-80 * var(--u));
+  width: calc(380 * var(--u));
+  height: calc(420 * var(--u));
+  background: radial-gradient(ellipse at 40% 50%, rgb(var(--rgb-scrim) / 0.55), rgb(var(--rgb-scrim) / 0) 70%);
+}
+
+.astro-volume-osd-arc {
+  position: relative;
+  width: calc(var(--vz-osd-arc-w) * var(--u));
+  height: 100%;
+  overflow: visible;
+  filter: var(--osd-glow);
+}
+
+.astro-volume-osd-arc-track,
+.astro-volume-osd-arc-fill {
+  fill: none;
+}
+
+.astro-volume-osd-arc-track {
+  stroke: rgb(var(--rgb-cyan) / 0.35);
+  stroke-width: 1.5;
+}
+
+.astro-volume-osd-arc-fill {
+  stroke: var(--clr-cyan);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  transition: stroke-dasharray 0.3s var(--ease-glide);
+}
+
+.astro-volume-osd-readout {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(8 * var(--u));
+  min-width: calc(var(--vz-osd-min-w) * var(--u));
+}
+
+.astro-volume-osd-value {
+  display: inline-flex;
+  height: 1em;
+  overflow: hidden;
+  font-size: max(calc(var(--vz-osd-num) * var(--u)), 2.5rem);
+  font-weight: var(--weight-hud);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--clr-white);
+}
+
+/* Odometer (reference .odo / .odc / .ods): each place rolls its 0–9 strip */
+.astro-odometer-column {
+  display: inline-block;
+  width: 0.6em;
+  height: 1em;
+  overflow: hidden;
+  text-align: center;
+  transition:
+    width 0.35s var(--ease-page),
+    opacity 0.3s ease;
+}
+
+.astro-odometer-column[data-hidden] {
+  width: 0;
+  opacity: 0;
+}
+
+.astro-odometer-strip {
+  display: flex;
+  flex-direction: column;
+  transform: translateY(calc(var(--digit) * -1em));
+  transition: transform 0.5s var(--ease-label);
+}
+
+.astro-odometer-strip > span {
+  display: block;
+  height: 1em;
+  line-height: 1em;
+}
+
+.astro-volume-osd-label {
+  font-size: max(calc(var(--vz-osd-label) * var(--u)), var(--text-3xs));
+  font-weight: var(--weight-hud);
+  letter-spacing: var(--tracking-osd);
+  text-transform: uppercase;
+}
+
+/* ---------- Seek readout ---------- */
+.astro-seek-osd-panel {
+  position: absolute;
+  top: 50%;
+  display: flex;
+  align-items: center;
+  height: calc(var(--vz-sosd-h) * var(--u));
+  translate: 0 -50%;
+  opacity: 0;
+  filter: var(--blur-visor-hide);
+  transition:
+    transform 0.55s var(--ease-out),
+    opacity 0.35s ease,
+    filter 0.35s ease;
+}
+
+.astro-seek-osd-panel[data-side='back'] {
+  left: calc(var(--vz-osd-left) * var(--u));
+  transform-origin: 0 50%;
+  transform: translateX(calc(-100 * var(--u))) rotateY(var(--vz-hide-osd-tilt));
+}
+
+.astro-seek-osd-panel[data-side='forward'] {
+  right: calc(var(--vz-osd-left) * var(--u));
+  transform-origin: 100% 50%;
+  transform: translateX(calc(100 * var(--u))) rotateY(calc(var(--vz-hide-osd-tilt) * -1));
+}
+
+.astro-seek-osd-panel[data-visible] {
+  opacity: 1;
+  filter: none;
+}
+
+.astro-seek-osd-panel[data-side='back'][data-visible] {
+  transform: rotateY(var(--vz-osd-tilt));
+}
+
+.astro-seek-osd-panel[data-side='forward'][data-visible] {
+  transform: rotateY(calc(var(--vz-osd-tilt) * -1));
+}
+
+.astro-seek-osd-scrim {
+  position: absolute;
+  top: calc(-50 * var(--u));
+  width: calc(300 * var(--u));
+  height: calc(300 * var(--u));
+  background: radial-gradient(ellipse at 50% 50%, rgb(var(--rgb-scrim) / 0.5), rgb(var(--rgb-scrim) / 0) 68%);
+}
+
+.astro-seek-osd-panel[data-side='back'] .astro-seek-osd-scrim {
+  left: calc(-80 * var(--u));
+}
+
+.astro-seek-osd-panel[data-side='forward'] .astro-seek-osd-scrim {
+  right: calc(-80 * var(--u));
+}
+
+.astro-seek-osd-body {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: calc(12 * var(--u));
+}
+
+.astro-seek-osd-panel[data-side='forward'] .astro-seek-osd-body {
+  flex-direction: row-reverse;
+}
+
+.astro-seek-osd-chevrons {
+  width: calc(50 * var(--u));
+  min-width: 2rem;
+  height: auto;
+  filter: drop-shadow(0 0 5px rgb(var(--rgb-glow) / 0.9));
+}
+
+.astro-seek-osd-chevrons path {
+  fill: none;
+  stroke: var(--clr-white);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.2;
+  animation: seek-osd-chevron 0.9s ease-in-out infinite;
+}
+
+.astro-seek-osd-chevrons [data-step='2'] {
+  animation-delay: 0.15s;
+}
+
+.astro-seek-osd-chevrons [data-step='3'] {
+  animation-delay: 0.3s;
+}
+
+/* Both panels stay mounted while hidden, so the blink would otherwise run for the whole session —
+   six main-thread SVG opacity animations under a drop-shadow, repainting every frame, fullscreen
+   playback included. It holds while the readout is away and resumes in place when it returns. */
+.astro-seek-osd-panel:not([data-visible]) .astro-seek-osd-chevrons path {
+  animation-play-state: paused;
+}
+
+@keyframes seek-osd-chevron {
+  0%,
+  100% {
+    opacity: 0.2;
+  }
+  30% {
+    opacity: 1;
+  }
+}
+
+.astro-seek-osd-readout {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(5 * var(--u));
+  min-width: calc(84 * var(--u));
+}
+
+.astro-seek-osd-value {
+  font-size: max(calc(var(--vz-sosd-num) * var(--u)), 1.5rem);
+  font-weight: var(--weight-hud);
+  line-height: 0.9;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--clr-white);
+}
+
+.astro-seek-osd-label {
+  font-size: max(calc(11 * var(--u)), var(--text-3xs));
+  font-weight: var(--weight-hud);
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .astro-volume-osd-panel,
+  .astro-volume-osd-panel[data-visible],
+  .astro-seek-osd-panel,
+  .astro-seek-osd-panel[data-side][data-visible] {
+    filter: none;
+    transform: none;
+    transition: opacity 0.3s ease;
+  }
+
+  .astro-volume-osd-arc-fill,
+  .astro-odometer-column,
+  .astro-odometer-strip {
+    transition: none;
+  }
+
+  .astro-seek-osd-chevrons path {
+    opacity: 1;
+    animation: none;
+  }
+}

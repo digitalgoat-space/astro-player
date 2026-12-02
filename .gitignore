@@ -1,0 +1,13 @@
+node_modules
+dist
+dist-example
+*.tgz
+*.local
+.DS_Store
+
+# Synthetic test media (scripts/test-media.mjs): generated, never committed
+tests/fixtures/
+
+# Internal working notes: local paths and private context, never published
+HANDOFF.md
+CLAUDE.md

@@ -1,0 +1,350 @@
+/*
+ * Mini player HUD (Figma "Frame 158", 400 × 225). `--mu` is one Figma px at the window's current
+ * width (the `astro` container), so the whole HUD keeps the frame's proportions on a narrower phone;
+ * text never drops under --text-3xs (10px) there.
+ * Fills the HUD layer (.astro-controls); the frame line and corners are always shown, the controls
+ * fade with the HUD.
+ */
+.astro-mini {
+  --mu: calc(100cqi / var(--mini-artboard));
+  position: absolute;
+  inset: 0;
+  text-shadow: none;
+  transition: opacity var(--dur-base) ease;
+}
+
+/* In flight between the page and the corner (miniFlight.ts): only the picture flies, nothing is pressed mid-air */
+.astro-stage[data-flight] {
+  pointer-events: none;
+}
+
+.astro-stage[data-flight] .astro-mini {
+  opacity: 0;
+}
+
+/* Opening: the HUD was styled visible for a moment (the drag measures the docked box before the flight
+   starts), so it is hidden at once — a fade there flashed the frame's corner brackets at full size */
+.astro-stage[data-flight='in'] .astro-mini {
+  transition: none;
+}
+
+/* The window's glow and fill: on the Container (inside the theme), its own box-shadow isn't clipped */
+.astro[data-mini] {
+  background: var(--clr-mini-bg);
+  box-shadow: var(--shadow-mini-frame);
+}
+
+/* ---------- Frame: 1px line + four corner brackets ---------- */
+.astro-mini-frame {
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--clr-mini-line);
+  border-radius: var(--radius-mini);
+  pointer-events: none;
+}
+
+/* One bracket drawn as the top-left corner of a 30 box, turned for the other three (Figma Rectangle 32–35).
+   It lies on the frame line itself: placed on the frame's border box (-1px, over the 1px line) with the
+   frame's own radius, so its arc covers the line's rounded corner exactly. */
+.astro-mini-corner {
+  position: absolute;
+  width: calc(var(--mini-corner) * var(--mu));
+  height: calc(var(--mini-corner) * var(--mu));
+  border-top: 1px solid var(--clr-glow);
+  border-left: 1px solid var(--clr-glow);
+  border-top-left-radius: var(--radius-mini);
+}
+
+.astro-mini-corner[data-corner='tl'] {
+  top: -1px;
+  left: -1px;
+}
+
+.astro-mini-corner[data-corner='tr'] {
+  top: -1px;
+  right: -1px;
+  rotate: 90deg;
+}
+
+.astro-mini-corner[data-corner='br'] {
+  right: -1px;
+  bottom: -1px;
+  rotate: 180deg;
+}
+
+.astro-mini-corner[data-corner='bl'] {
+  bottom: -1px;
+  left: -1px;
+  rotate: -90deg;
+}
+
+/* ---------- Chapter title ---------- */
+.astro-mini-heading {
+  position: absolute;
+  top: calc(var(--mini-edge) * var(--mu));
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--mini-title-gap) * var(--mu));
+  max-width: calc((var(--mini-artboard) - 4 * var(--mini-edge) - 2 * var(--mini-close)) * var(--mu));
+  translate: -50% 0;
+  white-space: nowrap;
+  text-transform: uppercase;
+}
+
+.astro-mini-kicker {
+  font-family: var(--font-display);
+  font-size: max(calc(var(--mini-kicker) * var(--mu)), var(--text-3xs));
+  font-weight: 600;
+  line-height: calc(var(--mini-kicker-leading) / var(--mini-kicker)); /* a ratio: follows the 10px floor */
+  letter-spacing: var(--tracking-chapter);
+  color: var(--clr-cyan);
+}
+
+.astro-mini-title {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-family: var(--font-title);
+  font-size: max(calc(var(--mini-title) * var(--mu)), var(--text-3xs));
+  font-weight: 400;
+  line-height: 1.1;
+  letter-spacing: var(--tracking-chapter-title);
+  color: var(--clr-white);
+  text-shadow: var(--text-glow-mini-title);
+}
+
+/* ---------- Buttons: shared ---------- */
+.astro-mini :is(.astro-mini-close, .astro-mini-seek, .astro-mini-play, .astro-mini-expand) {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  color: var(--clr-white);
+  background: none;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.astro-mini :is(.astro-mini-close, .astro-mini-seek, .astro-mini-play, .astro-mini-expand):focus-visible {
+  outline: var(--focus-outline);
+  outline-offset: var(--focus-offset);
+}
+
+/* ---------- Close ---------- */
+.astro-mini-close {
+  position: absolute;
+  top: calc(var(--mini-edge) * var(--mu));
+  right: calc(var(--mini-edge) * var(--mu));
+  width: calc(var(--mini-close) * var(--mu));
+  height: calc(var(--mini-close) * var(--mu));
+  font-size: calc(var(--mini-close) * var(--mu));
+}
+
+.astro-mini .astro-mini-close {
+  color: var(--clr-alert);
+}
+
+/* ---------- Deck: −10 · orb · +10 ---------- */
+.astro-mini-deck {
+  position: absolute;
+  top: calc(var(--mini-deck-top) * var(--mu));
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: calc(var(--mini-deck-gap) * var(--mu));
+  translate: -50% 0;
+}
+
+.astro-mini .astro-mini-seek,
+.astro-mini .astro-mini-play {
+  background: var(--glass-mini-button);
+  box-shadow: var(--shadow-mini-button);
+  backdrop-filter: var(--blur-mini-button);
+}
+
+.astro-mini .astro-mini-seek:hover,
+.astro-mini .astro-mini-play:hover {
+  background: var(--glass-mini-button-hover);
+}
+
+.astro-mini-seek {
+  width: calc(var(--mini-seek) * var(--mu));
+  height: calc(var(--mini-seek) * var(--mu));
+  font-family: var(--font-display);
+  font-size: max(calc(var(--mini-seek-text) * var(--mu)), var(--text-3xs));
+  font-weight: var(--weight-hud);
+  line-height: calc(var(--mini-seek-leading) / var(--mini-seek-text)); /* a ratio: follows the 10px floor */
+  letter-spacing: var(--tracking-mini-seek);
+  font-variant-numeric: tabular-nums;
+}
+
+/* A running warp lights its circle's figure */
+.astro-mini .astro-mini-seek[data-active] {
+  color: var(--clr-cyan);
+}
+
+.astro-mini-core {
+  display: grid;
+  place-items: center;
+  width: calc(var(--mini-core) * var(--mu));
+  height: calc(var(--mini-core) * var(--mu));
+}
+
+.astro-mini-play {
+  width: calc(var(--mini-orb) * var(--mu));
+  height: calc(var(--mini-orb) * var(--mu));
+  font-size: calc(var(--mini-play-icon) * var(--mu));
+}
+
+.astro-mini-play > svg {
+  overflow: visible;
+  filter: var(--icon-glow-mini-play);
+}
+
+/* Play ⇄ pause morph, as on the deck (CenterDeck.css) */
+.astro-mini-play [data-icon='play-pause'] path {
+  transition: d var(--dur-morph) var(--ease-morph);
+}
+
+/* ---------- Video name ---------- */
+.astro-mini-source {
+  position: absolute;
+  bottom: calc(var(--mini-edge) * var(--mu));
+  left: calc(var(--mini-edge) * var(--mu));
+  display: flex;
+  align-items: center;
+  gap: calc(var(--mini-pill-gap) * var(--mu));
+  padding: calc(var(--mini-pill-pad-y) * var(--mu)) calc(var(--mini-pill-pad-x) * var(--mu));
+  font-family: var(--font-label);
+  font-size: max(calc(var(--mini-pill-text) * var(--mu)), var(--text-3xs));
+  font-weight: 700;
+  line-height: calc(var(--mini-pill-leading) / var(--mini-pill-text)); /* a ratio: follows the 10px floor */
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--clr-glow);
+  background: var(--clr-mini-pill);
+  border-radius: calc(var(--mini-pill-radius) * var(--mu));
+}
+
+.astro-mini-source-dot {
+  width: calc(var(--mini-pill-dot) * var(--mu));
+  aspect-ratio: 1;
+  background: currentColor;
+  border-radius: 50%;
+}
+
+/* ---------- Back to the player ---------- */
+.astro-mini-expand {
+  position: absolute;
+  right: calc(var(--mini-control-right) * var(--mu));
+  bottom: calc(var(--mini-control-bottom) * var(--mu));
+  width: calc(var(--mini-control) * var(--mu));
+  height: calc(var(--mini-control) * var(--mu));
+  font-size: calc(var(--mini-control-icon) * var(--mu));
+}
+
+.astro-mini-expand > svg {
+  filter: var(--icon-glow-mini-control);
+}
+
+/* ---------- Close / fullscreen hover (pointer devices only, so a tap doesn't leave a phone's window stuck
+   in the hover look) ---------- */
+.astro-mini .astro-mini-close > svg {
+  filter: var(--icon-glow-mini-close);
+}
+
+.astro-mini :is(.astro-mini-close, .astro-mini-expand) > svg {
+  transition: filter var(--dur-fast) ease;
+}
+
+@media (hover: hover) {
+  /* Close: the ring fills, lifts and glows */
+  .astro-mini .astro-mini-close:hover {
+    background: var(--glass-mini-close-hover);
+    box-shadow: var(--shadow-mini-close-hover);
+    scale: var(--scale-mini-hover);
+  }
+
+  /* Deck: −10 / play / +10 grow a little */
+  .astro-mini :is(.astro-mini-seek, .astro-mini-play):hover {
+    scale: var(--scale-mini-hover);
+  }
+
+  .astro-mini .astro-mini-close:hover > svg {
+    filter: var(--icon-glow-mini-close-hover);
+  }
+
+  /* Fullscreen: the rail fullscreen button's hover — glass bubble, brighter glow, and the corners spring
+     outward in turn (icons.css keyframes, same timing as the rail) */
+  .astro-mini .astro-mini-expand:hover {
+    background-color: var(--glass-hover);
+    background-image: radial-gradient(circle at 50% 50%, var(--glint-icon), transparent 60%);
+    box-shadow: var(--shadow-icon-hover);
+    backdrop-filter: var(--blur-icon);
+  }
+
+  .astro-mini .astro-mini-expand:hover > svg {
+    filter: var(--icon-glow-mini-control-hover);
+  }
+}
+
+.astro-mini .astro-mini-expand:is(:hover, :focus-visible) [data-icon-anim='corner-1'] {
+  animation: icon-corner-1 0.65s var(--ease-icon) both;
+}
+
+.astro-mini .astro-mini-expand:is(:hover, :focus-visible) [data-icon-anim='corner-2'] {
+  animation: icon-corner-2 0.65s var(--ease-icon) 0.05s both;
+}
+
+.astro-mini .astro-mini-expand:is(:hover, :focus-visible) [data-icon-anim='corner-3'] {
+  animation: icon-corner-3 0.65s var(--ease-icon) 0.1s both;
+}
+
+.astro-mini .astro-mini-expand:is(:hover, :focus-visible) [data-icon-anim='corner-4'] {
+  animation: icon-corner-4 0.65s var(--ease-icon) 0.15s both;
+}
+
+.astro-mini :is(.astro-mini-close, .astro-mini-expand):active {
+  scale: var(--scale-mini-press);
+}
+
+/* ---------- HUD visibility: the controls fade with the HUD; a hidden HUD isn't clickable ---------- */
+.astro-mini :is(.astro-mini-heading, .astro-mini-close, .astro-mini-seek, .astro-mini-play, .astro-mini-source, .astro-mini-expand) {
+  transition:
+    opacity var(--dur-visor-fade-in) ease,
+    background-color var(--dur-visor-fade-in) ease,
+    box-shadow var(--dur-fast) ease,
+    scale var(--dur-fast) ease;
+}
+
+.astro-controls:not([data-visible]) .astro-mini :is(.astro-mini-heading, .astro-mini-close, .astro-mini-seek, .astro-mini-play, .astro-mini-source, .astro-mini-expand) {
+  opacity: 0;
+  transition-duration: var(--dur-visor-fade-out);
+}
+
+.astro-controls[data-visible] .astro-mini :is(.astro-mini-close, .astro-mini-seek, .astro-mini-play, .astro-mini-expand) {
+  pointer-events: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .astro-mini,
+  .astro-mini :is(.astro-mini-heading, .astro-mini-close, .astro-mini-seek, .astro-mini-play, .astro-mini-source, .astro-mini-expand),
+  .astro-controls:not([data-visible]) .astro-mini :is(.astro-mini-heading, .astro-mini-close, .astro-mini-seek, .astro-mini-play, .astro-mini-source, .astro-mini-expand),
+  .astro-mini-play [data-icon='play-pause'] path,
+  .astro-mini :is(.astro-mini-close, .astro-mini-expand) > svg {
+    transition: none;
+  }
+
+  .astro-mini :is(.astro-mini-close, .astro-mini-expand):is(:hover, :active),
+  .astro-mini :is(.astro-mini-seek, .astro-mini-play):hover {
+    scale: none;
+  }
+
+  .astro-mini .astro-mini-expand:is(:hover, :focus-visible) [data-icon-anim] {
+    animation: none;
+  }
+}

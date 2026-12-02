@@ -1,0 +1,531 @@
+/*
+ * Visor HUD centre: an 84 glass orb with two 60 glass circles whose centres sit 120 away.
+ * Glass = blurred, saturated backdrop + a soft top-lit gradient + a glint that follows the
+ * pointer (brighter while the magnet is active).
+ */
+.astro-deck {
+  --deck-orb: calc(var(--vz-orb) * var(--u));
+  --deck-pill: calc(var(--vz-pill) * var(--u));
+  --deck-gap: calc((var(--vz-pill-offset) - var(--vz-orb) / 2 - var(--vz-pill) / 2) * var(--u));
+  --deck-icon: calc(var(--vz-play-icon) * var(--u));
+  --deck-text: max(calc(var(--vz-pill-text) * var(--u)), var(--text-xs));
+  /* Transcript open: scale, drop from the centre (50cqb) to just above the timeline's top edge
+     (--trx-deck-y, AstroSkin.css), and the inward pull that keeps the scaled pills at their scaled
+     distance from the orb */
+  --deck-shift-s: var(--vz-deck-trx-scale);
+  --deck-shift-y: calc(50cqb - var(--trx-deck-y));
+  --deck-shift-x: calc(((var(--deck-orb) + var(--deck-pill)) / 2 + var(--deck-gap)) * (1 - var(--deck-shift-s)));
+
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: var(--deck-gap);
+  translate: -50% -50%;
+}
+
+.astro-deck-slot {
+  display: grid;
+  place-items: center;
+  --magnet-reach: calc(var(--vz-magnet-pill) * var(--u));
+}
+
+.astro-deck-core {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--deck-orb);
+  height: var(--deck-orb);
+  --magnet-reach: calc(var(--vz-magnet-orb) * var(--u));
+  transition:
+    translate var(--shift-dur) var(--ease-out) var(--shift-delay),
+    scale var(--shift-dur) var(--ease-out) var(--shift-delay);
+}
+
+/* ---------- Transcript open: the three controls drop under it, slightly smaller ----------
+ * Each control moves on its own translate / scale (the HUD hide and the magnet use transform),
+ * staggered: opening, the orb leads and the pills follow back → forward; closing runs in reverse.
+ */
+.astro-deck-slot[data-side='forward'] {
+  --shift-dur: var(--dur-deck-shift);
+  --shift-delay: 0s;
+}
+
+.astro-deck-slot[data-side='back'] {
+  --shift-dur: calc(var(--dur-deck-shift) + var(--dur-deck-shift-step));
+  --shift-delay: var(--delay-deck-shift-step);
+}
+
+.astro-deck-core {
+  --shift-dur: calc(var(--dur-deck-shift) + 2 * var(--dur-deck-shift-step));
+  --shift-delay: calc(2 * var(--delay-deck-shift-step));
+}
+
+.astro:has(.astro-transcript[data-open]) .astro-deck-core {
+  --shift-dur: var(--dur-deck-shift);
+  --shift-delay: 0s;
+  translate: 0 var(--deck-shift-y);
+  scale: var(--deck-shift-s);
+}
+
+.astro:has(.astro-transcript[data-open]) .astro-deck-slot[data-side='back'] {
+  translate: var(--deck-shift-x) var(--deck-shift-y);
+  scale: var(--deck-shift-s);
+}
+
+.astro:has(.astro-transcript[data-open]) .astro-deck-slot[data-side='forward'] {
+  --shift-dur: calc(var(--dur-deck-shift) + 2 * var(--dur-deck-shift-step));
+  --shift-delay: calc(2 * var(--delay-deck-shift-step));
+  translate: calc(var(--deck-shift-x) * -1) var(--deck-shift-y);
+  scale: var(--deck-shift-s);
+}
+
+/* ---------- Glass surface (reference .glass) ---------- */
+.astro-deck-warp,
+.astro-deck-play {
+  --glint: var(--glint-rest);
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  color: var(--clr-white);
+  background:
+    radial-gradient(circle at var(--magnet-hx, 50%) var(--magnet-hy, 50%), var(--glint), transparent 58%),
+    var(--glass-orb);
+  border: 0;
+  border-radius: 50%;
+  box-shadow: var(--shadow-orb);
+  backdrop-filter: var(--blur-orb);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+[data-magnet='active'] > :is(.astro-deck-warp, .astro-deck-play) {
+  --glint: var(--glint-on);
+}
+
+.astro-deck-warp:focus-visible,
+.astro-deck-play:focus-visible {
+  outline: var(--focus-outline);
+  outline-offset: var(--focus-offset);
+}
+
+/* ---------- Time warp circles ---------- */
+.astro-deck-warp {
+  width: var(--deck-pill);
+  height: var(--deck-pill);
+}
+
+.astro-deck-warp-value {
+  font-size: var(--deck-text);
+  font-weight: var(--weight-hud);
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+  text-shadow: var(--text-halo), var(--text-glow);
+}
+
+/* A running warp lights its circle */
+.astro-deck-warp[data-active] {
+  color: var(--clr-cyan);
+  box-shadow:
+    var(--shadow-orb),
+    0 0 0 1px rgb(var(--rgb-cyan) / 0.7),
+    0 0 18px rgb(var(--rgb-glow) / 0.55);
+}
+
+/* ---------- Orb ---------- */
+.astro-deck-play {
+  width: var(--deck-orb);
+  height: var(--deck-orb);
+  font-size: var(--deck-icon);
+}
+
+.astro-deck-play > svg {
+  overflow: visible;
+  filter: var(--play-glow);
+  transition:
+    transform var(--dur-morph) var(--ease-morph),
+    opacity 0.25s ease;
+}
+
+/* Play ⇄ pause: the two shapes morph (CSS `d`; browsers without it swap instantly) */
+.astro-deck-play [data-icon='play-pause'] path {
+  transition: d var(--dur-morph) var(--ease-morph);
+}
+
+/* Loading: the glyph shrinks away and three dots bounce in its place (reference .ldots) */
+.astro-deck-dots {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: flex;
+  gap: calc(6 * var(--u));
+  pointer-events: none;
+  translate: -50% -50%;
+}
+
+.astro-deck-dots i {
+  width: calc(6 * var(--u));
+  min-width: 3px;
+  aspect-ratio: 1;
+  background: var(--clr-white);
+  border-radius: 50%;
+  box-shadow: 0 0 8px var(--clr-glow);
+  opacity: 0;
+  scale: 0;
+  transition:
+    opacity 0.25s ease,
+    scale 0.35s var(--ease-pop);
+}
+
+.astro-deck-core:has(.astro-deck-loader[data-visible]) .astro-deck-play > svg {
+  opacity: 0;
+  transform: scale(0.3);
+}
+
+.astro-deck-core:has(.astro-deck-loader[data-visible]) .astro-deck-dots i {
+  opacity: 1;
+  scale: 1;
+  animation: deck-dot 1s ease-in-out infinite;
+}
+
+.astro-deck-core:has(.astro-deck-loader[data-visible]) .astro-deck-dots i:nth-child(2) {
+  animation-delay: 0.14s;
+}
+
+.astro-deck-core:has(.astro-deck-loader[data-visible]) .astro-deck-dots i:nth-child(3) {
+  animation-delay: 0.28s;
+}
+
+.astro-deck-core:has(.astro-deck-loader[data-alert]) .astro-deck-dots i {
+  background: var(--clr-alert-dot);
+  box-shadow: 0 0 8px var(--clr-alert-glow);
+}
+
+@keyframes deck-dot {
+  0%,
+  100% {
+    translate: 0 calc(2 * var(--u));
+    opacity: 0.45;
+  }
+  40% {
+    translate: 0 calc(-4 * var(--u));
+    opacity: 1;
+  }
+}
+
+/* Freeze Field glow behind the orb (reference .orb-glow) */
+.astro-deck-glow {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: calc(var(--vz-orb-glow) / var(--vz-orb) * 100%);
+  aspect-ratio: 1;
+  pointer-events: none;
+  background: conic-gradient(from 0deg, var(--clr-glow), var(--clr-violet), var(--clr-orchid), var(--clr-mint), var(--clr-glow));
+  border-radius: 50%;
+  filter: var(--blur-orb-glow);
+  opacity: 0;
+  translate: -50% -50%;
+  transform: scale(0.7);
+  transition:
+    opacity var(--dur-freeze) ease,
+    transform 0.9s var(--ease-toast);
+}
+
+.astro-deck-glow[data-active] {
+  opacity: 0.45;
+  transform: none;
+  animation:
+    deck-glow-spin 6s linear infinite,
+    deck-glow-breath 2.6s ease-in-out infinite alternate;
+}
+
+@keyframes deck-glow-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+
+@keyframes deck-glow-breath {
+  from {
+    scale: 0.9;
+    opacity: 0.32;
+  }
+  to {
+    scale: 1.1;
+    opacity: 0.55;
+  }
+}
+
+/* Warp progress ring around the orb (only while a warp runs) */
+.astro-deck-ring {
+  position: absolute;
+  inset: -16%;
+  width: 132%;
+  height: 132%;
+  rotate: -90deg;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.astro-deck-ring-track,
+.astro-deck-ring-progress {
+  fill: none;
+  opacity: 0;
+  transition:
+    opacity var(--dur-base) var(--ease-out),
+    stroke-dashoffset 90ms linear;
+}
+
+.astro-deck-ring-track {
+  stroke: var(--clr-cyan-a18);
+  stroke-width: 0.8;
+}
+
+.astro-deck-ring-progress {
+  stroke: var(--clr-cyan);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 3px var(--clr-glow));
+}
+
+.astro-deck-core[data-warp] :is(.astro-deck-ring-track, .astro-deck-ring-progress) {
+  opacity: 1;
+}
+
+/* Loader ring (reference .ldr, 136 around the 84 orb) */
+.astro-deck-loader {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: calc(var(--vz-loader) / var(--vz-orb) * 100%);
+  height: calc(var(--vz-loader) / var(--vz-orb) * 100%);
+  overflow: visible;
+  pointer-events: none;
+  filter: var(--loader-glow);
+  opacity: 0;
+  translate: -50% -50%;
+  transform: scale(0.82) rotate(-40deg);
+  transition:
+    opacity 0.35s ease,
+    transform 0.6s var(--ease-page);
+}
+
+.astro-deck-loader[data-visible] {
+  opacity: 1;
+  transform: none;
+}
+
+/* The ring's infinite spins only run while it shows (they resume in place when it returns) */
+.astro-deck-loader:not([data-visible]) circle {
+  animation-play-state: paused;
+}
+
+.astro-deck-loader circle {
+  fill: none;
+  transform-box: view-box;
+  transform-origin: 50% 50%;
+}
+
+.astro-deck-loader-track {
+  stroke: rgb(var(--rgb-cyan) / 0.14);
+  stroke-width: 2;
+}
+
+.astro-deck-loader-ticks {
+  stroke: rgb(var(--rgb-cyan) / 0.35);
+  stroke-width: 3;
+  stroke-dasharray: 1 7.6;
+  animation: deck-loader-spin 9s linear infinite;
+}
+
+.astro-deck-loader-arc[data-arc='outer'] {
+  stroke: var(--clr-white);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 70 282;
+  animation:
+    deck-loader-spin 1.05s linear infinite,
+    deck-loader-arc 2.1s ease-in-out infinite;
+}
+
+.astro-deck-loader-arc[data-arc='inner'] {
+  stroke: var(--clr-cyan);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-dasharray: 34 280;
+  animation: deck-loader-spin 1.7s linear infinite reverse;
+}
+
+/* Offline: the ring turns alert pink and slows down */
+.astro-deck-loader[data-alert] {
+  filter: var(--loader-glow-alert);
+}
+
+.astro-deck-loader[data-alert] .astro-deck-loader-arc[data-arc='outer'] {
+  stroke: var(--clr-alert);
+  animation-duration: 1.8s, 3.4s;
+}
+
+.astro-deck-loader[data-alert] .astro-deck-loader-arc[data-arc='inner'] {
+  stroke: var(--clr-alert-soft);
+  animation-duration: 2.8s;
+}
+
+@keyframes deck-loader-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+
+@keyframes deck-loader-arc {
+  0%,
+  100% {
+    stroke-dasharray: 28 324;
+  }
+  50% {
+    stroke-dasharray: 150 202;
+  }
+}
+
+/* ---------- Visor entrance: the pills slide out from behind the orb ---------- */
+/* The pill fades through --slot-in on the glass button itself (see --hud-in in AstroSkin.css) */
+@property --slot-in {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 1;
+}
+
+.astro-deck-slot[data-side] {
+  transition:
+    transform 0.7s var(--ease-pill-in) 0.2s,
+    --slot-in 0.7s var(--ease-draw) 0.2s,
+    translate var(--shift-dur) var(--ease-out) var(--shift-delay),
+    scale var(--shift-dur) var(--ease-out) var(--shift-delay);
+}
+
+.astro-deck-slot[data-side] > .astro-deck-warp {
+  opacity: calc(var(--hud-in, 1) * var(--slot-in, 1));
+}
+
+.astro-controls:not([data-visible]) .astro-deck-slot[data-side] {
+  --slot-in: 0;
+  transition:
+    transform 0.3s var(--ease-in-quick),
+    --slot-in 0.22s ease,
+    translate var(--shift-dur) var(--ease-out) var(--shift-delay),
+    scale var(--shift-dur) var(--ease-out) var(--shift-delay);
+}
+
+.astro-controls:not([data-visible]) .astro-deck-slot[data-side='back'] {
+  transform: translateX(calc(var(--vz-pill-slide) * var(--u))) scale(0.6);
+}
+
+.astro-controls:not([data-visible]) .astro-deck-slot[data-side='forward'] {
+  transform: translateX(calc(var(--vz-pill-slide) * var(--u) * -1)) scale(0.6);
+}
+
+/* ---------- Portrait players (AstroSkin.css, Figma 402 × 310) ----------
+   The deck stays centred on the picture (pills pulled in via --vz-pill-offset). It never drops under
+   the transcript there (nor on landscape phones, whose transcript opens the portrait way): an open
+   transcript, panel or volume readout fades it out in place (AstroSkin.css). */
+@container astro ((max-width: 768px) and (aspect-ratio <= 4 / 3) and (min-height: 261px)) or ((aspect-ratio > 4 / 3) and (max-height: 460px) and (min-height: 261px)) {
+  .astro-deck {
+    --deck-shift-s: 1;
+    --deck-shift-y: 0px;
+  }
+}
+
+@container astro (max-width: 768px) and (aspect-ratio <= 4 / 3) and (min-height: 261px) {
+  .astro-deck {
+    top: var(--pic-y);
+  }
+}
+
+/* ---------- Dock and compact layouts ---------- */
+@container astro (max-width: 768px) and (max-height: 260px) {
+  .astro-deck {
+    --deck-orb: 3.75rem;
+    --deck-pill: 2.75rem;
+    --deck-gap: clamp(1rem, 7cqi, 3rem);
+    --deck-icon: 1.3rem;
+    --deck-text: var(--text-sm);
+    --deck-shift-y: calc(50cqb - 8.5rem); /* just above the rail dock (3.9 + 2.6rem) */
+  }
+}
+
+@container astro (max-height: 260px) {
+  .astro-deck {
+    --deck-orb: 3.4rem;
+    --deck-pill: 2.5rem;
+    --deck-gap: clamp(1rem, 6cqi, 2.5rem);
+    --deck-icon: 1.2rem;
+    --deck-text: var(--text-xs);
+    --deck-shift-y: calc(50cqb - 7.9rem); /* just above the rail dock (3.6 + 2.5rem) */
+  }
+}
+
+@container astro (max-width: 380px) and ((aspect-ratio > 4 / 3) or (max-height: 260px)) {
+  .astro-deck {
+    --deck-orb: 3rem;
+    --deck-pill: 2.25rem;
+    --deck-gap: 0.75rem;
+  }
+}
+
+/* Tiny embeds (~320 × 180): sit higher so the dock fits underneath */
+@container astro (max-height: 260px) {
+  .astro-deck {
+    --deck-orb: 2.6rem;
+    --deck-pill: 2rem;
+    --deck-gap: 0.6rem;
+    --deck-icon: 1rem;
+    --deck-text: var(--text-2xs);
+    --deck-shift-s: 1; /* no room under the transcript: the deck fades out in place (AstroSkin.css) */
+    --deck-shift-y: 0rem;
+    top: 36%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Matching specificity: the arc rules are (0,2,0) / (0,3,0), so `.deck-loader circle` alone lost */
+  .astro-deck-loader circle,
+  .astro-deck-loader-ticks,
+  .astro-deck-loader-arc[data-arc],
+  .astro-deck-loader[data-alert] .astro-deck-loader-arc[data-arc],
+  .astro-deck-core:has(.astro-deck-loader[data-visible]) .astro-deck-dots i,
+  .astro-deck-glow[data-active] {
+    animation: none;
+  }
+
+  /* Loader, its dots and the freeze glow fade in place instead of scaling / turning in */
+  .astro-deck-dots i {
+    scale: 1;
+    transition-property: opacity;
+  }
+
+  .astro-deck-loader,
+  .astro-deck-glow {
+    transform: none;
+    transition-property: opacity;
+  }
+
+  .astro-deck-play [data-icon='play-pause'] path {
+    transition: none;
+  }
+
+  .astro-deck-slot[data-side],
+  .astro-controls:not([data-visible]) .astro-deck-slot[data-side] {
+    transform: none;
+    transition: none;
+  }
+
+  /* Transcript: the controls take their place under it at once */
+  .astro-deck-core {
+    transition: none;
+  }
+}

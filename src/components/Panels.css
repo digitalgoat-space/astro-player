@@ -1,0 +1,918 @@
+/*
+ * Visor HUD panels (reference .sp / .spk): borderless gradient glass, 22 radius, a hinge swing
+ * in from the rail. Right-rail panels (Settings 248, Quality) open to the left; left-rail
+ * panels (Speed, Subtitles, 220) open to the right. Video.js positions popups with inline
+ * `translate`, so the swing and the resting tilt (matching each rail's plane) use `transform`.
+ */
+.astro-hud-popup {
+  /*
+   * Gap to the trigger. The rails are turned 42° in 3D and Chrome resolves a trigger's anchor
+   * box at its untilted layout position, so this is set to land each panel where the
+   * reference has it (100 in from the rail, centred on it).
+   */
+  --media-popover-side-offset: calc(var(--vz-panel-side) * var(--u));
+  --media-popover-boundary-offset: 0.6rem;
+  /* Right-rail panels rest facing left (their rail's plane) and swing out from behind the screen:
+     the start / fold angles put the free edge inside, the rest brings it out */
+  --panel-tilt: -24deg;
+  --panel-hinge: 100% 50%;
+  --panel-swing: calc(var(--vz-panel-flip) * -1);
+  --panel-shift: calc(var(--vz-panel-shift) * var(--u));
+  --panel-fold: calc(var(--vz-panel-fold) * -1);
+  --panel-fold-shift: calc(var(--vz-panel-fold-shift) * var(--u));
+
+  z-index: var(--z-popup);
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: calc(var(--vz-panel-w) * var(--u));
+  min-width: 15rem;
+  /* Wider at the sides: a hovered row lifts (scale) and keeps clear of the panel's rounded clip */
+  padding: calc(var(--vz-panel-pad) * var(--u)) calc(var(--vz-panel-pad-x) * var(--u));
+  overflow: hidden;
+  font-family: var(--font-display);
+  color: var(--clr-ice);
+  text-shadow: var(--text-glow);
+  background: var(--glass-panel);
+  border: 0;
+  border-radius: calc(var(--vz-panel-r) * var(--u));
+  box-shadow: var(--shadow-panel);
+  backdrop-filter: var(--blur-panel);
+  transform-origin: var(--panel-hinge);
+  transform: perspective(calc(var(--vz-perspective) * var(--u))) rotateY(var(--panel-tilt));
+  transition:
+    opacity var(--dur-panel-fade) ease,
+    transform var(--dur-panel-in) var(--ease-out);
+}
+
+/* Vertical place on the desktop visor (usePanelPlacement, HudPanel.tsx): the panel's centre sits
+   --panel-dy (the align offset) from its trigger's, at least --panel-edge inside the player.
+   Registered so the script reads them as px. */
+@property --panel-dy {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --panel-edge {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+.astro-hud-popup {
+  --panel-edge: var(--media-popover-boundary-offset);
+  --panel-dy: var(--media-popover-align-offset);
+}
+
+.astro-hud-popup:not([data-open]) {
+  display: none;
+}
+
+/* Swing in from the hinge at the rail side */
+.astro-hud-popup[data-starting-style],
+.astro-hud-popup[data-ending-style] {
+  opacity: 0;
+  transform: perspective(calc(var(--vz-perspective) * var(--u))) rotateY(var(--panel-swing)) translateX(var(--panel-shift));
+}
+
+/* Closing folds the door back inside the screen toward its own rail — a shorter swing than the
+   opening's, fading as it goes. The rows and the trigger's open look stay until it ends (usePanelContent,
+   HudPanel.tsx). */
+.astro-hud-popup[data-ending-style] {
+  transform: perspective(calc(var(--vz-perspective) * var(--u))) rotateY(var(--panel-fold)) translateX(var(--panel-fold-shift));
+  transition:
+    opacity var(--dur-panel-fade-out) ease calc(var(--dur-panel-close) - var(--dur-panel-fade-out)),
+    transform var(--dur-panel-close) var(--ease-panel-close);
+}
+
+/* Left-rail panels mirror the hinge: they rest facing right and also swing out from behind the
+   screen (the hinge is on the left, so positive angles put the free edge inside). The left rail
+   turns about its outer (left) edge, so its untilted anchor box sits further right than the
+   drawn trigger: the gap is smaller. */
+.astro-side-panel {
+  --media-popover-side-offset: calc(var(--vz-side-panel-side) * var(--u));
+  --panel-tilt: 24deg;
+  --panel-hinge: 0 50%;
+  --panel-swing: var(--vz-panel-flip);
+  --panel-shift: calc(var(--vz-panel-shift) * var(--u) * -1);
+  --panel-fold: var(--vz-panel-fold);
+  --panel-fold-shift: calc(var(--vz-panel-fold-shift) * var(--u) * -1);
+  width: calc(var(--vz-left-panel-w) * var(--u));
+  min-width: 13.5rem;
+}
+
+/*
+ * Centre each panel on its rail like the reference: triggers sit 33 / 99 above or below the rail
+ * centre. The rails' 3D turn shifts the resolved anchor, so these offsets were measured
+ * against screenshots of the reference at 1280 × 720.
+ *
+ * Each panel anchors to its slot's .rail-anchor (Rail.css), not the trigger: the same box, but it
+ * never leans with the magnet, so a hovered trigger doesn't drag its open panel along. Distances
+ * stay exactly Video.js' own.
+ */
+.astro-quality-panel {
+  --media-popover-align-offset: calc(80 * var(--u));
+  position-anchor: --astro-anchor-quality !important;
+}
+
+.astro-settings-panel {
+  --media-popover-align-offset: calc(-46 * var(--u));
+  position-anchor: --astro-anchor-settings !important;
+}
+
+.astro-speed-panel {
+  --media-popover-align-offset: calc(16 * var(--u));
+  position-anchor: --astro-anchor-speed !important;
+}
+
+.astro-subtitles-panel {
+  --media-popover-align-offset: calc(-111 * var(--u));
+  position-anchor: --astro-anchor-subtitles !important;
+}
+
+/* Desktop visor only: the compact layouts below keep Video.js' own placement */
+@container astro (min-width: 769px) and (min-height: 461px) {
+  .astro-hud-popup {
+    top: var(--panel-top) !important;
+    bottom: auto !important;
+    translate: none !important;
+  }
+}
+
+.astro-panel-body {
+  display: contents;
+}
+
+/* ---------- Page (rows + gliding highlight) ---------- */
+.astro-panel-page {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: calc(2 * var(--u));
+}
+
+.astro-panel-page[data-direction='forward'] {
+  animation: panel-page-forward var(--dur-page) var(--ease-page) both;
+}
+
+.astro-panel-page[data-direction='back'] {
+  animation: panel-page-back var(--dur-page) var(--ease-page) both;
+}
+
+@keyframes panel-page-forward {
+  from {
+    opacity: 0;
+    translate: calc(40 * var(--u)) 0;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes panel-page-back {
+  from {
+    opacity: 0;
+    translate: calc(-40 * var(--u)) 0;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+/* Reference .shl: one glass plate that springs to the hovered / focused row */
+.astro-panel-glide {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 0;
+  height: var(--glide-h, 0);
+  pointer-events: none;
+  background: var(--glass-row-glide);
+  border-radius: calc(var(--vz-row-r) * var(--u));
+  box-shadow: var(--shadow-row-glide);
+  /* Lifts from its centre: grown from the hinge it ran into the panel's rounded clip on the far side */
+  transform-origin: 50% 50%;
+  opacity: 0;
+  transform: translateY(var(--glide-y, 0)) scale(1);
+  transition: opacity 0.2s ease;
+}
+
+.astro-panel-glide[data-state='on'],
+.astro-panel-glide[data-state='slide'] {
+  opacity: 1;
+  transform: translateY(var(--glide-y, 0)) scale(1.045);
+}
+
+.astro-panel-glide[data-state='slide'] {
+  transition:
+    transform 0.35s var(--ease-glide),
+    height 0.25s ease,
+    opacity 0.2s ease;
+}
+
+/* ---------- Head (reference .sph / .spx) ---------- */
+.astro-panel-head {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(8 * var(--u));
+  padding: calc(2 * var(--u)) calc(2 * var(--u)) calc(8 * var(--u)) calc(12 * var(--u));
+}
+
+.astro-panel-head[data-variant='sub'] {
+  justify-content: flex-start;
+  padding-left: calc(2 * var(--u));
+}
+
+.astro-panel-title {
+  flex: 1;
+  margin: 0;
+  font-size: max(calc(var(--vz-head-text) * var(--u)), var(--text-2xs));
+  font-weight: var(--weight-hud);
+  letter-spacing: var(--tracking-head);
+  text-transform: uppercase;
+}
+
+.astro-panel-icon-button {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: max(calc(var(--vz-x-btn) * var(--u)), var(--size-target-min));
+  height: max(calc(var(--vz-x-btn) * var(--u)), var(--size-target-min));
+  padding: 0;
+  font-size: max(calc(var(--vz-row-icon) * var(--u)), var(--text-md));
+  color: var(--clr-ice);
+  background: transparent;
+  border: 0;
+  border-radius: calc(var(--vz-x-r) * var(--u));
+  cursor: pointer;
+}
+
+.astro-panel-icon-button > svg {
+  stroke-width: 2;
+}
+
+.astro-panel-icon-button:hover {
+  background: var(--glass-row-hover);
+}
+
+/* ---------- Rows (reference .spr) ---------- */
+.astro-panel-row {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: calc(10 * var(--u));
+  width: 100%;
+  min-height: max(calc(var(--vz-row-h) * var(--u)), var(--size-touch));
+  padding: 0 calc(12 * var(--u));
+  font-family: var(--font-display);
+  font-size: max(calc(var(--vz-row-text) * var(--u)), var(--text-sm));
+  font-weight: var(--weight-hud);
+  color: var(--clr-ice);
+  text-align: left;
+  text-shadow: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: calc(var(--vz-row-r) * var(--u));
+  cursor: pointer;
+  transform-origin: 50% 50%; /* with the glide plate: the lift stays inside the panel's padding */
+  transition:
+    transform var(--dur-row) var(--ease-row),
+    text-shadow 0.25s ease;
+}
+
+/* The hovered / focused row lifts toward the viewer with a brighter glow; the highlighted row
+   (data-glide, rowGlide in HudPanel.tsx) keeps it, also while the panel folds away */
+.astro-panel-row:is(:hover, :focus-visible, [data-glide]):not(:disabled) {
+  transform: scale(1.045);
+  text-shadow: var(--text-glow-row);
+}
+
+.astro-side-panel .astro-panel-row-label {
+  transition: translate var(--dur-row) var(--ease-row);
+}
+
+.astro-side-panel .astro-panel-row:is(:hover, :focus-visible, [data-glide]) .astro-panel-row-label {
+  translate: calc(3 * var(--u)) 0;
+}
+
+.astro-panel-row[data-active] {
+  background: var(--glass-row-selected);
+}
+
+.astro-panel-row:focus-visible,
+.astro-panel-icon-button:focus-visible {
+  outline: var(--focus-outline);
+  outline-offset: -2px;
+}
+
+.astro-panel-row-label {
+  flex: 1;
+}
+
+.astro-panel-row-value {
+  font-size: max(calc(var(--vz-value-text) * var(--u)), var(--text-xs));
+  font-variant-numeric: tabular-nums;
+  color: var(--clr-value);
+}
+
+.astro-panel-row-icon {
+  flex: none;
+  font-size: max(calc(var(--vz-row-icon) * var(--u)), var(--text-md));
+  stroke-width: 2;
+}
+
+/* Reference .spi: the row's own glyph */
+.astro-panel-row-glyph {
+  flex: none;
+  font-size: max(calc(20 * var(--u)), var(--text-md));
+  stroke-width: 1.7;
+  opacity: 0.95;
+}
+
+/* ---------- Switch (reference .sw) ---------- */
+.astro-panel-switch {
+  position: relative;
+  flex: none;
+  width: calc(var(--vz-switch-w) * var(--u));
+  height: calc(var(--vz-switch-h) * var(--u));
+  min-width: 2rem;
+  min-height: 1.1rem;
+  background: var(--clr-ice-a18);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-switch-off);
+  transition:
+    background 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+.astro-panel-switch[data-active] {
+  background: var(--glass-switch-on);
+  box-shadow: var(--shadow-switch-on);
+}
+
+.astro-panel-switch-knob {
+  position: absolute;
+  top: 50%;
+  left: calc(3 / var(--vz-switch-w) * 100%);
+  width: calc(var(--vz-switch-knob) / var(--vz-switch-w) * 100%);
+  aspect-ratio: 1;
+  background: var(--clr-knob);
+  border-radius: 50%;
+  box-shadow: var(--shadow-knob-small);
+  translate: 0 -50%;
+  transition:
+    transform var(--dur-row) var(--ease-knob),
+    background 0.2s;
+}
+
+.astro-panel-switch[data-active] .astro-panel-switch-knob {
+  background: var(--clr-white);
+  transform: translateX(calc((var(--vz-switch-w) - var(--vz-switch-knob) - 6) / var(--vz-switch-knob) * 100%));
+}
+
+/* ---------- Display page (reference .dsp) ---------- */
+.astro-panel-display {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: calc(16 * var(--u));
+  padding: calc(6 * var(--u)) calc(12 * var(--u)) calc(10 * var(--u));
+}
+
+.astro-panel-field {
+  display: flex;
+  flex-direction: column;
+  gap: calc(4 * var(--u));
+}
+
+.astro-panel-field-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: max(calc(15 * var(--u)), var(--text-sm));
+  font-weight: var(--weight-hud);
+}
+
+.astro-panel-field-value {
+  font-size: max(calc(13 * var(--u)), var(--text-xs));
+  font-variant-numeric: tabular-nums;
+  color: var(--clr-value);
+}
+
+/* Bipolar slider: 50–150 % around a neutral centre mark */
+.astro-bipolar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: max(calc(var(--vz-bip-h) * var(--u)), 1.5rem);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  touch-action: none;
+}
+
+.astro-bipolar:focus-visible {
+  outline: var(--focus-outline);
+  outline-offset: 2px;
+}
+
+.astro-bipolar-track {
+  position: relative;
+  width: 100%;
+  height: calc(var(--vz-bip-track) * var(--u));
+  min-height: 0.3rem;
+  background: var(--clr-ice-a18);
+  border-radius: var(--radius-pill);
+  box-shadow: inset 0 0 0 1px rgb(var(--rgb-ice) / 0.12);
+}
+
+.astro-bipolar-mid {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(calc(2 * var(--u)), 1px);
+  height: 300%;
+  background: rgb(var(--rgb-ice) / 0.5);
+  border-radius: var(--radius-xs);
+  translate: -50% -50%;
+}
+
+.astro-bipolar-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--bip-from);
+  width: var(--bip-size);
+  background: var(--clr-white);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-fill);
+}
+
+.astro-bipolar-knob {
+  position: absolute;
+  top: 50%;
+  left: var(--bip-at);
+  width: calc(var(--vz-vol-knob) * var(--u));
+  min-width: 0.9rem;
+  aspect-ratio: 1;
+  background: var(--clr-white);
+  border-radius: 50%;
+  box-shadow: var(--shadow-bip-knob);
+  translate: -50% -50%;
+  transition: scale 0.2s ease;
+}
+
+.astro-bipolar[data-dragging] .astro-bipolar-knob {
+  scale: 1.18;
+}
+
+/* Segmented Fit / Fill (reference .sg) */
+.astro-segmented {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: calc(4 * var(--u));
+  background: var(--glass-segment);
+  border-radius: calc(var(--vz-row-r) * var(--u));
+  box-shadow: inset 0 0 0 1px rgb(var(--rgb-ice) / 0.12);
+}
+
+.astro-segmented-thumb {
+  position: absolute;
+  top: calc(4 * var(--u));
+  bottom: calc(4 * var(--u));
+  left: calc(4 * var(--u));
+  width: calc(50% - 4 * var(--u));
+  background: var(--glass-segment-thumb);
+  border-radius: calc(10 * var(--u));
+  box-shadow: var(--shadow-segment-thumb);
+  transition: transform 0.38s var(--ease-segment);
+}
+
+.astro-segmented[data-value='fill'] .astro-segmented-thumb {
+  transform: translateX(100%);
+}
+
+.astro-segmented-option {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(8 * var(--u));
+  height: max(calc(var(--vz-segment-h) * var(--u)), 2rem);
+  font-family: var(--font-display);
+  font-size: max(calc(13 * var(--u)), var(--text-xs));
+  font-weight: 600;
+  letter-spacing: var(--tracking-segment);
+  text-transform: uppercase;
+  color: var(--clr-segment);
+  text-shadow: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: calc(10 * var(--u));
+  cursor: pointer;
+  transition: color 0.25s ease;
+}
+
+.astro-segmented-option[data-active] {
+  color: var(--clr-white);
+}
+
+.astro-segmented-option > svg,
+.astro-panel-reset > svg {
+  font-size: max(calc(16 * var(--u)), var(--text-sm));
+  stroke-width: 1.8;
+}
+
+.astro-segmented-option:focus-visible,
+.astro-panel-reset:focus-visible {
+  outline: var(--focus-outline);
+  outline-offset: -2px;
+}
+
+/* Reference .drs */
+.astro-panel-reset {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(8 * var(--u));
+  height: max(calc(var(--vz-reset-h) * var(--u)), 2rem);
+  font-family: var(--font-display);
+  font-size: max(calc(14 * var(--u)), var(--text-xs));
+  font-weight: var(--weight-hud);
+  letter-spacing: 0.04em;
+  color: var(--clr-value);
+  text-shadow: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: calc(var(--vz-x-r) * var(--u));
+  box-shadow: inset 0 0 0 1px rgb(var(--rgb-ice) / 0.14);
+  cursor: pointer;
+  transition:
+    background 0.2s ease,
+    color 0.2s ease,
+    opacity 0.2s ease;
+}
+
+.astro-panel-reset:hover:not(:disabled) {
+  color: var(--clr-white);
+  background: rgb(var(--rgb-glass-hi) / 0.12);
+}
+
+.astro-panel-reset:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* ---------- Color theme (swatch strip under the settings rows) ---------- */
+.astro-panel-theme {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: calc(10 * var(--u));
+  margin-top: calc(4 * var(--u));
+  padding: calc(10 * var(--u)) calc(12 * var(--u)) calc(8 * var(--u));
+  border-top: 1px solid var(--surface-line);
+}
+
+.astro-panel-theme-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: calc(2 * var(--u)) calc(8 * var(--u));
+}
+
+.astro-panel-theme-title {
+  margin: 0;
+  font-size: max(calc(var(--vz-head-text) * var(--u)), var(--text-2xs));
+  font-weight: var(--weight-hud);
+  letter-spacing: var(--tracking-tag);
+  text-transform: uppercase;
+}
+
+.astro-panel-theme-swatches {
+  display: flex;
+  justify-content: space-between;
+  gap: calc(6 * var(--u));
+}
+
+/* Each swatch has its own data-theme: --gradient-swatch and its rings are that palette's */
+.astro-panel-theme-swatch {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: max(calc(26 * var(--u)), var(--size-target-min));
+  aspect-ratio: 1;
+  padding: 0;
+  font-size: max(calc(14 * var(--u)), var(--text-xs));
+  color: var(--clr-swatch-check);
+  background: var(--gradient-swatch);
+  border: 0;
+  border-radius: 50%;
+  box-shadow: var(--shadow-swatch);
+  cursor: pointer;
+  transition:
+    scale var(--dur-row) var(--ease-row),
+    box-shadow 0.25s ease;
+}
+
+.astro-panel-theme-swatch:hover {
+  scale: 1.1;
+}
+
+.astro-panel-theme-swatch[data-active] {
+  box-shadow: var(--shadow-swatch-on);
+}
+
+.astro-panel-theme-swatch:focus-visible {
+  outline: var(--focus-outline);
+  outline-offset: var(--focus-offset-ring);
+}
+
+.astro-panel-theme-check {
+  stroke-width: 2.6;
+}
+
+/* Aurora: the swatch, and every switch that is on, carry the flowing gradient (two periods
+   across 200 %, shifted by one period per cycle so it loops seamlessly) */
+.astro-panel-theme-swatch[data-theme='aurora'] {
+  background-size: 200% 100%;
+  animation: panel-aurora-flow var(--dur-aurora) linear infinite;
+}
+
+.astro[data-theme='aurora'] .astro-panel-switch[data-active] {
+  background: var(--gradient-aurora-soft);
+  background-size: 200% 100%;
+  animation: panel-aurora-flow var(--dur-aurora) linear infinite;
+}
+
+@keyframes panel-aurora-flow {
+  from {
+    background-position: 100% 50%;
+  }
+  to {
+    background-position: 0% 50%;
+  }
+}
+
+/* Dock layouts: the rails are flat and at the bottom — panels sit flat at artboard scale */
+@container astro (max-width: 768px) {
+  .astro-hud-popup {
+    --u: 0.0625rem;
+    --media-popover-side-offset: 0.6rem;
+    --media-popover-align-offset: 0px;
+    transform: none;
+  }
+}
+
+@container astro (max-height: 460px) {
+  .astro-hud-popup {
+    --u: 0.0625rem;
+    --media-popover-side-offset: 0.6rem;
+    --media-popover-align-offset: 0px;
+    max-height: var(--media-popover-available-height, 90cqb);
+    overflow-y: auto;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .astro-hud-popup,
+  .astro-hud-popup[data-ending-style] {
+    transition: opacity var(--dur-fast) linear;
+  }
+
+  .astro-hud-popup[data-starting-style],
+  .astro-hud-popup[data-ending-style] {
+    transform: perspective(calc(var(--vz-perspective) * var(--u))) rotateY(var(--panel-tilt));
+  }
+
+  .astro-panel-page[data-direction] {
+    animation: none;
+  }
+
+  .astro-panel-row,
+  .astro-panel-row:is(:hover, :focus-visible, [data-glide]):not(:disabled) {
+    transform: none;
+    transition: none;
+  }
+
+  .astro-side-panel .astro-panel-row-label,
+  .astro-side-panel .astro-panel-row:is(:hover, :focus-visible, [data-glide]) .astro-panel-row-label {
+    translate: none;
+    transition: none;
+  }
+
+  .astro-panel-glide[data-state='on'],
+  .astro-panel-glide[data-state='slide'] {
+    transform: translateY(var(--glide-y, 0));
+    transition: opacity 0.2s ease;
+  }
+
+  .astro-panel-switch-knob,
+  .astro-segmented-thumb,
+  .astro-bipolar-knob {
+    transition: none;
+  }
+
+  .astro-panel-theme-swatch,
+  .astro-panel-theme-swatch:hover {
+    scale: none;
+    transition: none;
+  }
+
+  /* Aurora keeps its gradient, standing still */
+  .astro-panel-theme-swatch[data-theme='aurora'],
+  .astro[data-theme='aurora'] .astro-panel-switch[data-active] {
+    animation: none;
+  }
+}
+
+/* The panel head's close button carries a back chevron too: phone players show it (the Figma
+   header reads "‹ SETTINGS"), every other layout shows the X */
+.astro-panel-close-chevron {
+  display: none;
+}
+
+/* ---------- Phone players: panels open over the picture (Figma 402 × 310) ----------
+ * Portrait players and short landscape ones (phones on their side) alike. No swing from the rail: a
+ * 248 × 197 design-px glass sheet, centred on the picture from its top, under a sticky 30-tall header
+ * (back chevron + title) the rows scroll beneath; on landscape phones the picture is the whole player
+ * and the sheet runs down to just above the timeline (below). The popup lives in the top layer and
+ * Video.js places it with inline styles, so its box is set with !important. It is still the player's
+ * DOM descendant, so cq units and --pic-top (AstroSkin.css) resolve against the player; the player's
+ * viewport origin (--player-x / --player-y, usePanelSheet in HudPanel.tsx) turns that into viewport
+ * coordinates. The other controls step back (Rail.css), the deck and title make way (AstroSkin.css)
+ * and the transcript's backdrop comes up behind (Transcript.css).
+ */
+@container astro ((max-width: 768px) and (aspect-ratio <= 4 / 3) and (min-height: 261px)) or ((aspect-ratio > 4 / 3) and (max-height: 460px) and (min-height: 261px)) {
+  .astro-hud-popup {
+    --panel-exclusive: 1; /* opening closes the transcript (usePanelExclusive, HudPanel.tsx) */
+    --u: inherit; /* the player's scale, not the compact popup's */
+    --vz-row-h: var(--vz-portrait-row-h);
+    --vz-row-r: var(--vz-portrait-row-r);
+    --vz-row-text: var(--vz-portrait-row-text);
+    --vz-row-icon: var(--vz-portrait-row-icon);
+    --sheet-w: calc(var(--vz-portrait-sheet-w) * var(--u));
+    --sheet-pad: calc(var(--vz-portrait-sheet-pad) * var(--u));
+    --sheet-r: calc(var(--vz-portrait-sheet-r) * var(--u));
+    inset: calc(var(--player-y) + var(--sheet-top)) auto auto calc(var(--player-x) + 50cqi - var(--sheet-w) / 2) !important;
+    width: var(--sheet-w);
+    /* the foot stays 197 design px below the picture top when the header rises into the strip */
+    height: calc(var(--vz-portrait-sheet-h) * var(--u) + var(--pic-top) - var(--sheet-top));
+    min-width: 0;
+    max-height: none;
+    margin: 0 !important;
+    padding: 0 var(--sheet-pad) var(--sheet-pad);
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+    background: none;
+    /* The header meets the sheet's top edge (the strip's top on portrait): only the foot is rounded */
+    border-radius: 0 0 var(--sheet-r) var(--sheet-r);
+    box-shadow: none;
+    backdrop-filter: var(--blur-portrait-sheet);
+    translate: none !important;
+    transform: none;
+    transition:
+      opacity 0.45s ease,
+      transform 0.65s var(--ease-out);
+  }
+
+  .astro-hud-popup::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Figma "Glass/Panel": the shadow of the sheet's content (the frame has no fill) */
+  .astro-hud-popup .astro-panel-page {
+    gap: calc(var(--vz-portrait-rows-gap) * var(--u));
+    filter: var(--shadow-portrait-sheet);
+  }
+
+  /* ---------- Header: ‹ TITLE ---------- */
+  .astro-hud-popup .astro-panel-head {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    box-sizing: border-box;
+    justify-content: flex-start;
+    gap: calc(var(--vz-portrait-head-pad) * var(--u));
+    height: calc(var(--vz-portrait-head-bar) * var(--u));
+    /* the page's row gap adds the rest of the 10 design px to the first row */
+    margin-bottom: calc((var(--vz-portrait-head-gap) - var(--vz-portrait-rows-gap)) * var(--u));
+    padding: 0 0 0 calc(var(--vz-portrait-head-pad) * var(--u));
+    background: var(--surface-portrait-head);
+    border-bottom: 1px solid var(--line-portrait-head);
+    backdrop-filter: var(--blur-portrait-head);
+  }
+
+  .astro-hud-popup .astro-panel-head .astro-panel-icon-button {
+    order: -1;
+    width: max(calc(var(--vz-portrait-head-btn) * var(--u)), var(--size-target-min));
+    height: 100%;
+    font-size: calc(var(--vz-portrait-head-icon) * var(--u));
+    color: var(--clr-glow);
+    border-radius: 0;
+  }
+
+  .astro-hud-popup .astro-panel-close-chevron {
+    display: block;
+  }
+
+  .astro-hud-popup .astro-panel-close-x {
+    display: none;
+  }
+
+  .astro-hud-popup .astro-panel-title {
+    font-size: calc(var(--vz-portrait-head-title) * var(--u));
+    font-weight: 600;
+    line-height: 1.27;
+    letter-spacing: var(--tracking-chapter);
+    color: var(--clr-cyan);
+  }
+
+  /* ---------- Rows ---------- */
+  .astro-hud-popup .astro-panel-row {
+    gap: calc(var(--vz-portrait-row-gap) * var(--u));
+    padding: 0 calc(var(--vz-portrait-row-pad-r) * var(--u)) 0 calc(var(--vz-portrait-row-pad-l) * var(--u));
+    line-height: 1.4;
+  }
+
+  .astro-hud-popup .astro-panel-row:is([data-active], [data-glide]) {
+    color: var(--clr-white);
+  }
+
+  .astro-hud-popup .astro-panel-row-value {
+    font-size: calc(var(--vz-portrait-value) * var(--u));
+    letter-spacing: var(--tracking-caption);
+    text-transform: uppercase;
+    color: var(--clr-group-range);
+  }
+
+  .astro-hud-popup .astro-panel-row[data-page] .astro-panel-row-icon {
+    opacity: 0.6;
+  }
+
+  .astro-hud-popup .astro-panel-row[aria-pressed] .astro-panel-row-icon {
+    filter: var(--icon-glow-cyan);
+  }
+
+  /* The sheet can be narrower than a desktop panel (small previews, small phones): labels wrap instead
+     of pushing switches and values out, and the colour swatches drop onto a second row instead of
+     running past its sides */
+  .astro-hud-popup .astro-panel-row-label {
+    min-width: 0;
+    overflow-wrap: break-word;
+  }
+
+  .astro-hud-popup .astro-panel-theme-swatches {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(max(calc(26 * var(--u)), var(--size-target-min)), 1fr));
+    gap: calc(8 * var(--u)) calc(6 * var(--u));
+    justify-items: center;
+  }
+
+  /* Rises in over the picture */
+  .astro-hud-popup[data-starting-style],
+  .astro-hud-popup[data-ending-style] {
+    opacity: 0;
+    transform: translateY(calc(26 * var(--u)));
+  }
+
+  .astro-hud-popup[data-ending-style] {
+    transition:
+      opacity 0.25s ease,
+      transform var(--dur-panel-out) var(--ease-in-quick);
+  }
+}
+
+/* Landscape phones: the sheet hangs from the player's top down to just above the timeline (--sheet-end,
+   AstroSkin.css), so a tall panel such as Settings shows more rows before it scrolls */
+@container astro (aspect-ratio > 4 / 3) and (max-height: 460px) and (min-height: 261px) {
+  .astro-hud-popup {
+    height: calc(var(--sheet-end) - var(--sheet-top));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @container astro ((max-width: 768px) and (aspect-ratio <= 4 / 3) and (min-height: 261px)) or ((aspect-ratio > 4 / 3) and (max-height: 460px) and (min-height: 261px)) {
+    .astro-hud-popup[data-starting-style],
+    .astro-hud-popup[data-ending-style] {
+      transform: none;
+    }
+  }
+}

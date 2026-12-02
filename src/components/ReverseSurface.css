@@ -1,0 +1,48 @@
+/* Reverse Warp picture: laid exactly over the <video> (AstroSkin.css › The picture) — same box, fit,
+   framing and grade — and shown only while it carries reverse frames (data-active, set by the backend). */
+.astro > .astro-reverse-surface {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-video);
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: var(--media-object-fit, contain);
+  object-position: var(--media-object-position, center);
+  background: var(--clr-stage);
+  pointer-events: none;
+  visibility: hidden;
+  filter: none;
+  transition:
+    filter var(--dur-freeze) ease,
+    scale var(--dur-slow) var(--ease-out);
+}
+
+.astro > .astro-reverse-surface[data-active] {
+  visibility: visible;
+}
+
+/* The same four grade functions as the video, so calibration and the warp grade match on the swap */
+.astro:is([data-calibrated], [data-temporal='warp-reverse']) > .astro-reverse-surface {
+  filter: contrast(var(--display-contrast)) brightness(calc(var(--display-brightness) * var(--fx-brightness)))
+    contrast(var(--fx-contrast)) saturate(var(--fx-saturate));
+}
+
+.astro[data-framing='fill'] > .astro-reverse-surface {
+  object-fit: cover;
+  transform: scale(1.15);
+}
+
+.astro[data-temporal='warp-reverse'] > .astro-reverse-surface {
+  scale: 1.018;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .astro > .astro-reverse-surface {
+    transition: none;
+  }
+
+  .astro[data-temporal='warp-reverse'] > .astro-reverse-surface {
+    scale: 1;
+  }
+}

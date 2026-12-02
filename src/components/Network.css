@@ -1,0 +1,239 @@
+/* Connection indicator (reference .net): 92 in, 156 down, on its own slightly turned plane. */
+.astro-network {
+  position: absolute;
+  top: calc(var(--vz-net-top) * var(--u));
+  left: calc(var(--vz-net-left) * var(--u));
+  display: flex;
+  align-items: center;
+  gap: calc(10 * var(--u));
+  padding: calc(7 * var(--u)) calc(12 * var(--u)) calc(7 * var(--u)) calc(10 * var(--u));
+  pointer-events: none;
+  border-radius: var(--radius-pill);
+  transform-origin: 0 50%;
+  transform: perspective(calc(600 * var(--u))) rotateY(22deg);
+  transition:
+    opacity 0.45s ease,
+    transform 0.7s var(--ease-out),
+    background-color 0.4s,
+    box-shadow 0.4s;
+}
+
+.astro-network-bars {
+  width: calc(20 * var(--u));
+  min-width: 0.9rem;
+  height: auto;
+  overflow: visible;
+}
+
+.astro-network-bars rect {
+  fill: var(--clr-ice-a22);
+  transition: fill 0.4s ease;
+}
+
+.astro-network-bars [data-bar='x'] {
+  fill: none;
+  stroke: var(--clr-alert);
+  stroke-width: 2;
+  stroke-linecap: round;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.astro-network[data-level='good'] .astro-network-bars rect {
+  fill: var(--clr-white);
+  filter: drop-shadow(0 0 3px var(--clr-glow));
+}
+
+.astro-network[data-level='low'] .astro-network-bars :is([data-bar='1'], [data-bar='2']) {
+  fill: var(--clr-amber);
+  filter: drop-shadow(0 0 3px rgb(var(--rgb-amber) / 0.8));
+}
+
+.astro-network[data-level='low'] .astro-network-bars [data-bar='2'] {
+  animation: network-blink 1.6s ease-in-out infinite;
+}
+
+.astro-network[data-level='off'] .astro-network-bars [data-bar='x'] {
+  opacity: 1;
+}
+
+@keyframes network-blink {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.astro-network-label {
+  font-size: max(calc(var(--vz-net-label) * var(--u)), var(--text-3xs));
+  font-weight: var(--weight-hud);
+  letter-spacing: var(--tracking-toast);
+  text-transform: uppercase;
+  color: var(--clr-ice);
+}
+
+.astro-network[data-level='low'] .astro-network-label {
+  color: var(--clr-amber-text);
+  text-shadow: 0 0 6px rgb(var(--rgb-amber) / 0.7);
+}
+
+.astro-network[data-level='off'] .astro-network-label {
+  color: var(--clr-alert-text);
+  text-shadow: 0 0 6px rgb(var(--rgb-alert-glow) / 0.7);
+}
+
+.astro-network:is([data-level='low'], [data-level='off']) {
+  background: rgb(var(--rgb-sub-glass) / 0.35);
+  backdrop-filter: var(--blur-net);
+}
+
+/* A strong or weak connection leaves with the HUD; a lost one stays in view */
+.astro-controls:not([data-visible]) .astro-network:not([data-level='off']) {
+  opacity: 0;
+  transform: perspective(calc(600 * var(--u))) translateY(calc(-18 * var(--u))) rotateY(60deg);
+}
+
+/* ---------- Toast (reference .ntoast) ---------- */
+.astro-network-toast {
+  position: absolute;
+  top: calc(var(--vz-toast-top) * var(--u));
+  left: 50%;
+  z-index: var(--z-osd);
+  display: flex;
+  align-items: center;
+  gap: calc(12 * var(--u));
+  padding: calc(9 * var(--u)) calc(18 * var(--u)) calc(9 * var(--u)) calc(14 * var(--u));
+  white-space: nowrap;
+  pointer-events: none;
+  color: var(--clr-ice);
+  text-shadow: var(--text-glow);
+  background: var(--glass-toast);
+  border-radius: var(--radius-pill);
+  box-shadow:
+    inset 0 0 0 1px rgb(var(--rgb-cyan) / 0.28),
+    var(--shadow-toast);
+  backdrop-filter: var(--blur-toast);
+  translate: -50% 0;
+  opacity: 0;
+  transform: translateY(calc(-24 * var(--u))) scale(0.94);
+  transition:
+    opacity 0.35s ease,
+    transform 0.6s var(--ease-toast);
+}
+
+.astro-network-toast[data-kind] {
+  opacity: 1;
+  transform: none;
+}
+
+.astro-network-toast > svg {
+  font-size: max(calc(20 * var(--u)), var(--text-md));
+}
+
+.astro-network-toast-title {
+  font-size: max(calc(13 * var(--u)), var(--text-2xs));
+  font-weight: 600;
+  letter-spacing: var(--tracking-toast);
+  text-transform: uppercase;
+}
+
+.astro-network-toast[data-kind='off'] {
+  color: var(--clr-alert-text);
+  background: var(--glass-toast-alert);
+  box-shadow:
+    inset 0 0 0 1px rgb(var(--rgb-pink-glass) / 0.4),
+    0 0 24px rgb(var(--rgb-alert-glow) / 0.25),
+    var(--shadow-toast);
+}
+
+.astro-network-toast[data-kind='low'] {
+  color: var(--clr-amber-text);
+  box-shadow:
+    inset 0 0 0 1px rgb(var(--rgb-amber) / 0.4),
+    var(--shadow-toast);
+}
+
+.astro-network-toast[data-kind='ok'] {
+  color: var(--clr-mint-text);
+  box-shadow:
+    inset 0 0 0 1px rgb(var(--rgb-mint) / 0.4),
+    var(--shadow-toast);
+}
+
+.astro-network-toast [data-icon-anim='blink'] {
+  animation: network-blink 1.6s ease-in-out infinite;
+}
+
+/* "No connection…" — the dots count up while offline */
+.astro-network-toast-dots::after {
+  content: '';
+  animation: network-dots 1.4s steps(4) infinite;
+}
+
+@keyframes network-dots {
+  0% {
+    content: '';
+  }
+  25% {
+    content: '.';
+  }
+  50% {
+    content: '..';
+  }
+  75% {
+    content: '...';
+  }
+}
+
+/* Portrait players (AstroSkin.css, Figma 402 × 310): flat, in the strip above the picture, at its left,
+   at the design's size (no legibility floor — the readout is also announced) */
+@container astro (max-width: 768px) and (aspect-ratio <= 4 / 3) and (min-height: 261px) {
+  .astro-network {
+    top: calc(var(--pic-top) - var(--vz-portrait-strip) * var(--u));
+    left: 0;
+    gap: calc(var(--vz-portrait-net-gap) * var(--u));
+    padding: calc(var(--vz-portrait-net-pad-y) * var(--u)) calc(var(--vz-portrait-net-pad-r) * var(--u))
+      calc(var(--vz-portrait-net-pad-y) * var(--u)) calc(var(--vz-portrait-net-pad-l) * var(--u));
+    transform: none;
+  }
+
+  .astro-network-bars {
+    width: calc(var(--vz-portrait-net-bars) * var(--u));
+    min-width: 0;
+  }
+
+  .astro-network-label {
+    font-size: calc(var(--vz-portrait-net-label) * var(--u));
+    letter-spacing: var(--tracking-caption);
+  }
+}
+
+@container astro (max-width: 768px) and (max-height: 260px) {
+  .astro-network {
+    top: clamp(2.6rem, 11cqb, 4rem);
+    left: 3%;
+    transform: none;
+  }
+}
+
+@container astro (max-height: 260px) {
+  .astro-network {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .astro-network,
+  .astro-network-toast {
+    transition: opacity 0.3s ease;
+  }
+
+  .astro-network-bars rect,
+  .astro-network-toast *,
+  .astro-network-toast-dots::after {
+    animation: none;
+  }
+
+  .astro-controls:not([data-visible]) .astro-network:not([data-level='off']) {
+    transform: perspective(calc(600 * var(--u))) rotateY(22deg);
+  }
+}

@@ -1,0 +1,229 @@
+/*
+ * Draggable subtitle plate (reference .subt). Anchored at artboard (--sub-x, --sub-y), centred.
+ * Bare glowing text at rest; frosted glass with a grab handle on hover / drag / focus.
+ */
+.astro-subtitles {
+  position: absolute;
+  top: calc(var(--sub-y) * var(--u));
+  left: calc(var(--sub-x) * var(--u));
+  z-index: var(--z-hud-subtitles);
+  pointer-events: auto; /* the HUD layer itself lets clicks through */
+  box-sizing: border-box;
+  display: grid;
+  width: max-content;
+  max-width: min(calc(var(--vz-sub-max) * var(--u)), 92cqi);
+  padding: calc(8 * var(--u)) calc(18 * var(--u));
+  font-family: var(--font-display);
+  font-size: max(calc(var(--vz-sub-text) * var(--u)), var(--text-sm));
+  font-weight: var(--weight-hud);
+  line-height: 1.35;
+  color: var(--clr-white);
+  text-align: center;
+  /* cyan glow, thin black stroke under the fill (phones swap it for a dark shadow, below) */
+  text-shadow: var(--glow-cyan-strong);
+  -webkit-text-stroke: var(--stroke-sub-portrait) rgb(var(--rgb-black));
+  paint-order: stroke fill;
+  background-color: rgb(var(--rgb-sub-glass) / 0);
+  border: 1px solid transparent;
+  border-radius: calc(12 * var(--u));
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  translate: -50% -50%;
+  transition:
+    background-color 0.2s,
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+
+/* Grab handle */
+.astro-subtitles::before {
+  position: absolute;
+  top: calc(-11 * var(--u));
+  left: 50%;
+  width: calc(30 * var(--u));
+  height: calc(4 * var(--u));
+  min-height: 2px;
+  content: '';
+  background: rgb(var(--rgb-cyan) / 0.85);
+  border-radius: var(--radius-pill);
+  box-shadow: 0 0 8px rgb(var(--rgb-glow) / 0.8);
+  opacity: 0;
+  translate: -50% 0;
+  transition: opacity 0.2s;
+}
+
+.astro-subtitles:focus-visible,
+.astro-subtitles[data-mode='drag'] {
+  background-color: rgb(var(--rgb-sub-glass) / 0.38);
+  border-color: rgb(var(--rgb-cyan) / 0.45);
+  box-shadow: var(--shadow-sub);
+  backdrop-filter: var(--blur-sub);
+}
+
+.astro-subtitles:focus-visible::before,
+.astro-subtitles[data-mode='drag']::before {
+  opacity: 1;
+}
+
+/* Hover frame only for a real pointer: a tap leaves :hover stuck on touch screens, which kept the
+   glass plate and its glow up behind the text after a touch */
+@media (hover: hover) {
+  .astro-subtitles:hover {
+    background-color: rgb(var(--rgb-sub-glass) / 0.38);
+    border-color: rgb(var(--rgb-cyan) / 0.45);
+    box-shadow: var(--shadow-sub);
+    backdrop-filter: var(--blur-sub);
+  }
+
+  .astro-subtitles:hover::before {
+    opacity: 1;
+  }
+}
+
+.astro-subtitles:focus {
+  outline: none;
+}
+
+.astro-subtitles[data-mode='drag'] {
+  cursor: grabbing;
+}
+
+/* Released: glide to the clear spot */
+.astro-subtitles[data-mode='snap'] {
+  transition:
+    left 0.45s var(--ease-label),
+    top 0.45s var(--ease-label),
+    background-color 0.2s,
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+
+/* Both layers share one grid cell: the hidden full cue keeps the plate at its final size, the typed
+   text sits over it centred (text-align on .subtitles), so a cue types out from the middle */
+.astro-subtitles-full,
+.astro-subtitles-typed {
+  grid-area: 1 / 1;
+}
+
+.astro-subtitles-full {
+  visibility: hidden;
+}
+
+.astro-subtitles-caret {
+  display: inline-block;
+  width: 0;
+  height: 1.05em;
+  vertical-align: -0.17em;
+  box-shadow:
+    0 0 0 1px var(--clr-cyan),
+    0 0 8px var(--clr-glow);
+  animation: subtitles-blink 0.8s steps(1) infinite;
+}
+
+@keyframes subtitles-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* Portrait players (AstroSkin.css), inline and fullscreen: the plate is fixed — no drag, no arrow-key
+   moves (--sub-fixed, read by Subtitles.tsx), a tap goes through to the picture. It sits at the foot
+   of the picture, between the rails. Type follows the Figma cue: 14px semibold, wrapped at 164 wide.
+*/
+@container astro (max-width: 768px) and (aspect-ratio <= 4 / 3) and (min-height: 261px) {
+  .astro-subtitles {
+    --sub-fixed: 1;
+    top: calc(var(--pic-y) + var(--pic-half) - var(--vz-portrait-sub-y) * var(--u));
+    left: 50%;
+    pointer-events: none;
+    cursor: auto;
+    /* text width + the plate's side padding (18 units each) */
+    max-width: min(
+      calc((var(--vz-portrait-sub-w) + 36) * var(--u)),
+      calc(100cqi - 2 * var(--vz-portrait-rail-clear) * var(--u))
+    );
+    font-size: calc(var(--vz-portrait-sub-text) * var(--u));
+    font-weight: var(--weight-sub-portrait);
+    line-height: var(--leading-sub-portrait);
+    letter-spacing: var(--tracking-display);
+  }
+
+  /* No drag frame or grab handle (same specificity as the rules above) */
+  .astro-subtitles:is(:hover, :focus-visible),
+  .astro-subtitles[data-mode='drag'] {
+    background-color: rgb(var(--rgb-sub-glass) / 0);
+    border-color: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+
+  .astro-subtitles:is(:hover, :focus-visible)::before,
+  .astro-subtitles[data-mode='drag']::before {
+    opacity: 0;
+  }
+}
+
+/* Phones, portrait and short landscape: the dark shadow, no cyan glow or stroke (the user's call) */
+@container astro ((max-width: 768px) and (aspect-ratio <= 4 / 3) and (min-height: 261px)) or ((aspect-ratio > 4 / 3) and (max-height: 460px) and (min-height: 261px)) {
+  .astro-subtitles {
+    text-shadow: var(--text-shadow-sub);
+    -webkit-text-stroke: 0;
+  }
+}
+
+/*
+ * Compact layouts (tiny embeds): until the viewer moves it, the plate takes the free band at the
+ * top (no title there).
+ */
+@container astro (max-width: 768px) and (max-height: 260px) {
+  .astro-subtitles {
+    max-width: 88cqi;
+    font-size: clamp(0.85rem, 3.6cqi, 1.25rem);
+  }
+
+  .astro-subtitles:not([data-moved]) {
+    top: calc(100cqb - 8.4rem);
+  }
+}
+
+@container astro (max-height: 260px) {
+  .astro-subtitles:not([data-moved]) {
+    top: max(4.6rem, calc(50cqb - 5.5rem));
+  }
+}
+
+/* Landscape phones (AstroSkin.css): --u follows the height there, but the drag math (Subtitles.tsx)
+   works in width-based artboard units — the anchor keeps those; unmoved, the plate sits above the
+   timeline */
+@container astro (aspect-ratio > 4 / 3) and (max-height: 460px) and (min-height: 261px) {
+  .astro-subtitles {
+    top: calc(var(--sub-y) * 100cqi / var(--vz-artboard));
+    left: calc(var(--sub-x) * 100cqi / var(--vz-artboard));
+  }
+
+  .astro-subtitles:not([data-moved]) {
+    top: calc(100cqb - var(--vz-phone-sub-bottom) * var(--u));
+  }
+}
+
+@container astro (max-height: 260px) {
+  .astro-subtitles {
+    padding: 0.2rem 0.6rem;
+    font-size: var(--text-xs);
+  }
+
+  .astro-subtitles:not([data-moved]) {
+    top: 1.4rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .astro-subtitles[data-mode='snap'] {
+    transition: none;
+  }
+
+  .astro-subtitles-caret {
+    animation: none;
+  }
+}

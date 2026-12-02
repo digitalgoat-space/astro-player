@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install ffmpeg (test media)
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      # The synthetic test media takes minutes to encode: rebuilt only when its recipe changes
+      - uses: actions/cache@v4
+        with:
+          path: tests/fixtures/media
+          key: test-media-${{ hashFiles('scripts/test-media.mjs', 'bin/astro-media.mjs') }}
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      # The example bundle only: its demo excerpt (scripts/demo-media.mjs, fetched from blender.org) isn't built in CI
+      - run: npx vite build --config example/vite.config.ts
+      - name: Package contents
+        run: npm pack --dry-run

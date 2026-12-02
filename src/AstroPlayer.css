@@ -1,0 +1,123 @@
+/*
+ * The player's place in the page (AstroPlayer's root). By default a 16:9 box the width of its parent;
+ * a host class (`className`) can set any other size: the player fills it. :where() keeps these
+ * defaults at zero specificity, so any host rule wins.
+ */
+:where(.astro-player) {
+  position: relative;
+  width: 100%;
+  aspect-ratio: var(--ratio-player);
+  background: var(--clr-player-bg);
+  border-radius: var(--radius-player);
+}
+
+/*
+ * The stage: AstroPlayer's wrapper around the keyed <Player> — the player's box in the page, or the mini
+ * player (below). Same box as the page's wrapper; no clip of its own (the ambient glow spills out of it,
+ * Ambient.tsx).
+ */
+.astro-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+}
+
+/*
+ * The screen: the element that goes fullscreen (player.ts), the stage's only child. It outlives a source
+ * switch, so a video picked in fullscreen stays fullscreen; a floating mini player goes fullscreen as it is.
+ */
+.astro-screen {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+}
+
+.astro-screen:fullscreen {
+  border-radius: 0;
+  background: var(--clr-stage);
+}
+
+/*
+ * Fullscreen flights (fullscreenFlight.ts), on `transform`. The veil behind the flying player is the
+ * screen's ::backdrop, in the stage colour: its opacity (--fs-veil) follows the flight frame by frame —
+ * fading in as the player grows to the screen, clearing as it shrinks back into the page.
+ */
+.astro-screen:fullscreen::backdrop,
+.astro-screen[data-fs-flight='out']::backdrop {
+  background: var(--clr-stage);
+}
+
+.astro-screen[data-fs-flight]::backdrop {
+  opacity: var(--fs-veil);
+}
+
+/* In: the player (the Container) flies, not the screen — the UA pins a fullscreen element's transform to
+   none. The screen is see-through meanwhile; the veil is its backdrop */
+.astro-screen:fullscreen:is([data-fs-flight='pending'], [data-fs-flight='in']) {
+  background: transparent;
+}
+
+/* Before fullscreenchange: the browser paints the fullscreen screen first, so the player already wears the
+   flight's start pose (--fs-from-transform, set when fullscreen is requested; the veil is clear) */
+.astro-screen[data-fs-flight='pending']:fullscreen > .astro {
+  transform: var(--fs-from-transform);
+}
+
+/* Out: back in the page but lifted into the top layer (a manual popover), pinned to the place's box
+   (--fs-*, measured each frame) while it shrinks into it. The popover's UA box is reset as for the mini player */
+.astro-screen[data-fs-flight='out'] {
+  position: fixed;
+  inset: var(--fs-top) auto auto var(--fs-left);
+  width: var(--fs-width);
+  height: var(--fs-height);
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  color: inherit;
+  background: transparent;
+  border: 0;
+}
+
+/*
+ * Mini player (Figma "Frame 158"): the stage as a manual popover in the viewport's bottom-right corner
+ * (AstroPlayer.tsx). The popover's UA box (centred, bordered, padded, Canvas) is reset here; the frame
+ * line, corners and glow are drawn by the skin (MiniHud.css), where they follow the colour theme.
+ */
+.astro-stage[data-mini] {
+  position: fixed;
+  inset: auto var(--mini-inset) var(--mini-bottom) auto;
+  width: min(var(--mini-w), calc(100vw - 2 * var(--mini-inset)));
+  height: auto;
+  aspect-ratio: 16 / 9;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-mini);
+  /* Dragged with mouse or finger (miniDrag.ts): a touch moves the window, never scrolls the page */
+  touch-action: none;
+}
+
+/* Grab cursor while the HUD is up (an idle HUD still hides the cursor, AstroSkin.css), grabbing in a drag */
+/* :where() keeps this under the idle rule (.astro:has(…), 0-3-0) whichever file loads last */
+.astro-stage[data-mini] :where(.astro) {
+  cursor: grab;
+}
+
+.astro-stage[data-dragging] .astro,
+.astro-stage[data-dragging] .astro * {
+  cursor: grabbing;
+}
+
+/* Phones, upright and short landscape: a smaller window (MiniHud keeps its text legible there) */
+@media (max-width: 768px), (max-height: 500px) {
+  .astro-stage[data-mini] {
+    right: var(--mini-inset-phone);
+    bottom: calc(var(--mini-bottom-phone) + env(safe-area-inset-bottom, 0px));
+    width: var(--mini-w-phone);
+  }
+}

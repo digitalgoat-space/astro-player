@@ -1,0 +1,64 @@
+/*
+ * The player's own base: what a page reset would give it, scoped to the package's roots so the host
+ * page is never touched. Selectors sit in :where() (no added specificity), so every component rule
+ * wins over them exactly as it did over a global reset.
+ */
+.astro-player {
+  font-family: var(--font-body);
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--clr-text);
+  color-scheme: dark;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+:where(.astro-player),
+:where(.astro-player) *,
+:where(.astro-player) *::before,
+:where(.astro-player) *::after {
+  box-sizing: border-box;
+}
+
+:where(.astro-player) :where(img, video) {
+  max-width: 100%;
+  height: auto;
+}
+
+:where(.astro-player) :where(button) {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+}
+
+:where(.astro-player) :where(a) {
+  color: inherit;
+}
+
+:where(.astro-player) :where(h1, h2, h3, p) {
+  margin: 0;
+}
+
+:where(.astro-player) :focus-visible {
+  outline: 2px solid var(--clr-cyan-bright);
+  outline-offset: 2px;
+}
+
+.astro-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  white-space: nowrap;
+  border: 0;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+}
