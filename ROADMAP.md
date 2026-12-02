@@ -25,10 +25,8 @@ Status marks: **planned** (decided, will be done), **candidate** (wanted, not sc
 
 The remaining steps before the first release:
 
-1. Visual check of the player in a browser after the extraction (tokens outside `.astro`, the
-   `astro-` rename, missing fields, the progressive path, fonts).
-2. git, the GitHub repo, the first CI run.
-3. README screenshot / GIF, `CHANGELOG.md` date, npm publish of 0.1.0.
+1. The GitHub repo and the first CI run.
+2. README screenshot / GIF, `CHANGELOG.md` date, npm publish of 0.1.0.
 
 ## Skins
 
