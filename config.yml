@@ -1,8 +1,0 @@
-blank_issues_enabled: false
-contact_links:
-  - name: Custom themes, skins and features
-    url: https://digitalgoat.space/connect
-    about: Paid custom work by DIGITALGOAT on top of ASTRO.
-  - name: Report a security vulnerability
-    url: https://github.com/digitalgoat-space/astro-player/security/advisories/new
-    about: Please report security problems privately, not as a public issue.
