@@ -1,0 +1,54 @@
+name: Bug report
+description: Something in ASTRO doesn't work as expected.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for taking the time to report this. The more detail, the faster we can fix it.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you saw, and what you expected to see instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: A minimal example helps most (a CodeSandbox or a small repo link is ideal).
+      placeholder: |
+        1. Render <AstroPlayer media={…} />
+        2. Press → twice
+        3. …
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: astro-player version
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and OS
+      placeholder: "Chrome 142 on macOS 15"
+    validations:
+      required: true
+  - type: dropdown
+    id: source
+    attributes:
+      label: Media type
+      options:
+        - HLS (prepared with astro-media)
+        - HLS (other)
+        - Progressive file (.mp4 / .webm)
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else?
+      description: Console errors, screenshots or a screen recording.
